@@ -432,15 +432,15 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                         <span>Field Crew</span>
                         <span class="text-[9px] font-mono opacity-80">Daily Checklists</span>
                     </button>
-                    <button type="button" onclick="selectUserRole('boss')" data-role="boss"
-                        class="role-btn min-h-[48px] px-2 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition flex flex-col items-center justify-center text-center">
-                        <span>Field Boss</span>
-                        <span class="text-[9px] font-mono opacity-80">Review & Archive</span>
-                    </button>
                     <button type="button" onclick="selectUserRole('maintenance')" data-role="maintenance"
                         class="role-btn min-h-[48px] px-2 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition flex flex-col items-center justify-center text-center">
                         <span>Maint. Mgr</span>
                         <span class="text-[9px] font-mono opacity-80">Issue Queue</span>
+                    </button>
+                    <button type="button" onclick="selectUserRole('boss')" data-role="boss"
+                        class="role-btn min-h-[48px] px-2 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition flex flex-col items-center justify-center text-center">
+                        <span>Frog Boss</span>
+                        <span class="text-[9px] font-mono opacity-80">Review & Archive</span>
                     </button>
                 </div>
             </div>
@@ -1059,7 +1059,7 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-900">Daily Shift Report & Archive</h2>
-                        <p class="text-sm text-slate-600 font-medium">Archive completed checklists for Field Boss review & copy summary.</p>
+                        <p class="text-sm text-slate-600 font-medium">Archive completed checklists for Frog Boss review & copy summary.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="archiveCurrentShift()" 
@@ -1104,14 +1104,11 @@ Generating report...
             <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div>
-                        <h2 class="text-xl font-extrabold text-slate-900">Archived Checklists & Field Boss Review</h2>
-                        <p class="text-sm text-slate-600 font-medium">Permanent shift records. Switch role to <strong>Field Boss</strong> to approve and sign off.</p>
+                        <h2 class="text-xl font-extrabold text-slate-900">Shift Archive & Frog Boss Review</h2>
+                        <p class="text-sm text-slate-600 font-medium">Completed shift checklists waiting for Frog Boss sign-off.</p>
                     </div>
-                    <span id="archive-pending-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-400">
-                        0 Pending Review
-                    </span>
+                    <span id="archive-pending-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-400">0 Pending Review</span>
                 </div>
-
                 <div id="archived-shifts-list" class="space-y-3">
                     <!-- Populated dynamically -->
                 </div>
@@ -1119,41 +1116,144 @@ Generating report...
         </section>
 
         <!-- ========================================================= -->
-        <!-- TAB 4: MAINTENANCE MANAGER ISSUE QUEUE                    -->
+        <!-- TAB 4: MAINTENANCE MANAGER & SHOP ISSUE QUEUE             -->
         <!-- ========================================================= -->
         <section id="view-maintenance_queue" class="hidden space-y-6">
-            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+
+            <!-- MULTI-VEHICLE & EQUIPMENT INSPECTION SESSION -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 class="text-xl font-extrabold text-slate-900">Maintenance Manager Issue Queue</h2>
-                        <p class="text-sm text-slate-600 font-medium">All flagged checklist defects and shop log alerts across shifts.</p>
+                        <h2 class="text-xl font-extrabold text-slate-900">Fleet & Equipment Inspection Session</h2>
+                        <p class="text-sm text-slate-600 font-medium">Select each vehicle or equipment group, inspect & log notes, then archive one combined report.</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span id="maint-open-count-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-500 text-slate-950">
-                            0 Open Issues
-                        </span>
-                        <span id="maint-resolved-count-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-900 border border-emerald-400">
-                            0 Resolved
-                        </span>
+                    <span id="maint-session-progress-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-900 border border-emerald-400">0/9 Saved</span>
+                </div>
+
+                <!-- Unit Selector Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- Box 1: Vehicles -->
+                    <div class="bg-white rounded-xl p-3 border-2 border-slate-300">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-forest-900">Box 1: Vehicles</h3>
+                            <span id="maint-vehicles-progress" class="text-[10px] font-mono font-bold text-slate-600">0/6 Saved</span>
+                        </div>
+                        <div id="maint-vehicle-list-grid" class="flex flex-col gap-1.5"></div>
+                    </div>
+                    <!-- Box 2: Equipment -->
+                    <div class="bg-white rounded-xl p-3 border-2 border-slate-300">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-forest-900">Box 2: Equipment</h3>
+                            <span id="maint-equipment-progress" class="text-[10px] font-mono font-bold text-slate-600">0/4 Saved</span>
+                        </div>
+                        <div id="maint-equipment-list-grid" class="flex flex-col gap-1.5"></div>
+                        <div class="mt-2.5 pt-2.5 border-t border-slate-200 flex gap-1.5">
+                            <input type="text" id="maint-add-equipment-input" placeholder="Add equipment (e.g., Wood Chipper)..."
+                                onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomMaintEquipment();}"
+                                class="flex-1 min-h-[40px] px-2.5 rounded-lg border-2 border-slate-300 text-xs font-semibold text-slate-900 focus:border-forest-800 focus:outline-none">
+                            <button type="button" onclick="addCustomMaintEquipment()"
+                                class="min-h-[40px] px-3 rounded-lg bg-forest-900 hover:bg-forest-800 text-white font-extrabold text-xs uppercase tracking-wider shrink-0 transition">
+                                + Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="maint-unit-selector-grid" class="hidden"></div>
+
+                <!-- Active Unit Checklist -->
+                <div id="maint-active-unit-card" class="bg-white rounded-xl p-4 border-2 border-slate-300 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span id="maint-active-unit-type" class="text-[10px] font-mono font-extrabold uppercase px-2 py-0.5 rounded bg-forest-900 text-emerald-200">Vehicle</span>
+                            <h3 id="maint-active-unit-title" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Select a unit</h3>
+                            <p id="maint-active-unit-specs" class="text-xs font-mono text-slate-500"></p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-maint-edit-items" onclick="toggleMaintUnitEditMode()"
+                                class="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-amber-100 text-slate-800 hover:text-amber-950 font-extrabold text-xs uppercase tracking-wider border border-slate-300 transition">
+                                Edit Items
+                            </button>
+                            <span id="maint-active-unit-status" class="px-2.5 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700">Not Saved</span>
+                        </div>
+                    </div>
+
+                    <div id="maint-active-unit-items" class="space-y-2"></div>
+
+                    <div class="pt-2 border-t border-slate-200 flex gap-2">
+                        <input type="text" id="maint-add-item-input" placeholder="Add checklist item for this unit..."
+                            onkeydown="if(event.key==='Enter'){event.preventDefault();addMaintUnitItem();}"
+                            class="flex-1 min-h-[44px] px-3 rounded-xl border-2 border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 focus:border-forest-800 focus:outline-none">
+                        <button type="button" onclick="addMaintUnitItem()"
+                            class="min-h-[44px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-extrabold text-xs uppercase tracking-wider shrink-0 transition">
+                            + Add Item
+                        </button>
+                    </div>
+
+                    <div>
+                        <label for="maint-active-unit-notes" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Inspection Notes for This Unit</label>
+                        <textarea id="maint-active-unit-notes" rows="2" oninput="saveActiveMaintUnitNotes(this.value)" placeholder="Note wear, fluid top-offs, parts needed..."
+                            class="w-full rounded-xl border-2 border-slate-300 p-2.5 text-sm font-medium text-slate-900 focus:border-forest-800 focus:outline-none"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        <button type="button" onclick="saveCurrentMaintUnit(false)"
+                            class="min-h-[48px] px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-extrabold text-sm shadow transition">
+                            Save Unit Inspection
+                        </button>
+                        <button type="button" onclick="saveCurrentMaintUnit(true)"
+                            class="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow transition">
+                            Save & Next Unit →
+                        </button>
                     </div>
                 </div>
 
-                <!-- Role Access Notice -->
-                <div id="maint-role-notice" class="mb-4 p-3 rounded-xl bg-slate-900 text-slate-100 text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
-                    <span id="maint-role-notice-text">Viewing as Field Crew (Read-Only). Switch to <strong>Maint. Mgr</strong> to mark issues resolved.</span>
-                    <button type="button" onclick="selectUserRole('maintenance')" id="btn-quick-switch-maint"
-                        class="px-3 py-1.5 rounded-lg bg-safety-orange hover:bg-orange-600 text-white font-extrabold text-xs uppercase shrink-0 transition">
+                <!-- Combined Session Report Preview -->
+                <div class="pt-3 border-t-2 border-slate-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Combined Inspection Report</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="copyMaintSessionReport()"
+                                class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-900 font-extrabold text-xs uppercase tracking-wider transition">
+                                Copy Report
+                            </button>
+                            <button type="button" onclick="archiveMaintSessionReport()"
+                                class="min-h-[40px] px-3 py-1.5 rounded-lg bg-safety-orange hover:bg-orange-700 text-white font-extrabold text-xs uppercase tracking-wider shadow transition">
+                                Archive to Report Tab
+                            </button>
+                        </div>
+                    </div>
+                    <pre id="maint-session-report-preview" class="bg-slate-900 text-slate-100 rounded-xl p-3 font-mono text-xs whitespace-pre-wrap border border-slate-700 max-h-56 overflow-y-auto"></pre>
+                </div>
+            </div>
+
+            <!-- MAINTENANCE ISSUE QUEUE -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-xl font-extrabold text-slate-900">Maintenance Issue Queue</h2>
+                        <p class="text-sm text-slate-600 font-medium">All flagged checklist items and shop notes routed here for repair tracking.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="maint-open-count-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-400">0 Open Issues</span>
+                        <span id="maint-resolved-count-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-900 border border-emerald-400">0 Resolved</span>
+                    </div>
+                </div>
+
+                <!-- Role Notice Banner -->
+                <div class="bg-slate-100 border border-slate-300 rounded-xl p-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <span id="maint-role-notice-text" class="text-xs sm:text-sm font-medium text-slate-800">Signed in as Field Crew (View-Only). Switch to Maint. Mgr to resolve issues.</span>
+                    <button type="button" id="btn-quick-switch-maint" onclick="selectUserRole('maintenance')"
+                        class="min-h-[38px] px-3 py-1.5 rounded-lg bg-forest-900 hover:bg-forest-800 text-white font-extrabold text-xs uppercase tracking-wider transition">
                         Switch to Maint. Mgr
                     </button>
                 </div>
 
-                <!-- Filter Toggle: Open vs Resolved -->
+                <!-- Open / Resolved Filter Toggle -->
                 <div class="grid grid-cols-2 gap-2 mb-4">
-                    <button type="button" onclick="setMaintenanceFilter('open')" id="btn-maint-filter-open"
+                    <button type="button" id="btn-maint-filter-open" onclick="setMaintenanceFilter('open')"
                         class="min-h-[48px] rounded-xl font-extrabold text-sm bg-forest-900 text-white border-2 border-forest-950 shadow-sm transition">
-                        Open / Active Issues
+                        Open Issues
                     </button>
-                    <button type="button" onclick="setMaintenanceFilter('resolved')" id="btn-maint-filter-resolved"
+                    <button type="button" id="btn-maint-filter-resolved" onclick="setMaintenanceFilter('resolved')"
                         class="min-h-[48px] rounded-xl font-extrabold text-sm bg-slate-200 text-slate-800 border-2 border-slate-300 hover:bg-slate-300 transition">
                         Resolved History
                     </button>
@@ -1164,52 +1264,49 @@ Generating report...
                 </div>
             </div>
         </section>
-
     </main>
 
-    <!-- APPLICATION LOGIC -->
     <script>
-        // Storage Keys for Persistence
+        // Core Storage Keys & Supabase Defaults
         const STORAGE_KEY = 'fieldops_eco_restoration_v4';
-        const LOGO_STORAGE_KEY = 'fieldops_eco_custom_logo_v1';
-        const CREW_ROSTER_STORAGE_KEY = 'fieldops_eco_crew_roster_v1';
-        const SUPABASE_CONFIG_KEY = 'fieldops_eco_supabase_config_v1';
-
-        // Supabase Cloud Sync Client (optional: configured via UI modal or defaults below)
+        const CREW_ROSTER_STORAGE_KEY = 'fieldops_crew_roster_v1';
+        const LOGO_STORAGE_KEY = 'fieldops_custom_logo_v1';
+        const SUPABASE_CONFIG_KEY = 'fieldops_supabase_config_v1';
         const DEFAULT_SUPABASE_URL = 'https://zwocuypbtqaluwlhlibp.supabase.co';
         const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_mMzEv_TfZTUisM01osDjug_DMf7mhGk';
+
         let supabaseClient = null;
         let supabaseChannel = null;
         let isCloudConnected = false;
 
-        // Role Definitions & Permissions
+        // Role & Permission Definitions
         const ROLES = {
             crew: {
                 id: 'crew',
                 label: 'Field Crew',
-                badgeText: 'Crew Ops • Standard Checklist Access',
+                badgeText: 'Crew Ops • Standard Access',
+                filterDescription: 'Showing Field Crew daily PPE, equipment, vehicle, and wrap-up checklists.',
                 canEditChecklists: false,
                 canReviewArchive: false,
-                canResolveMaintenance: false,
-                filterDescription: 'Showing standard Field Crew PPE, field gear, pre-trip, and wrap-up checklists.'
+                canResolveMaintenance: false
             },
             boss: {
                 id: 'boss',
-                label: 'Field Boss',
-                badgeText: 'Field Boss • Full Checklists, Edit & Archive Sign-Off',
+                label: 'Frog Boss',
+                badgeText: 'Frog Boss • Review & Edit',
+                filterDescription: 'Showing Frog Boss safety/oversight items + full daily crew checklists.',
                 canEditChecklists: true,
                 canReviewArchive: true,
-                canResolveMaintenance: false,
-                filterDescription: 'Showing all Field Crew items PLUS Field Boss oversight, safety briefing, and sign-off items.'
+                canResolveMaintenance: false
             },
             maintenance: {
                 id: 'maintenance',
-                label: 'Maintenance Manager',
-                badgeText: 'Maint. Mgr • Fleet/Shop Checks & Issue Resolution',
+                label: 'Maint. Mgr',
+                badgeText: 'Maintenance • Shop Queue & Edit',
+                filterDescription: 'Showing fleet mechanical, equipment, and shop-readiness checklists.',
                 canEditChecklists: true,
                 canReviewArchive: false,
-                canResolveMaintenance: true,
-                filterDescription: 'Showing Maintenance Manager fleet mechanical, power equipment, and shop readiness checks.'
+                canResolveMaintenance: true
             }
         };
 
@@ -1221,87 +1318,562 @@ Generating report...
                 model: '2008 Ford F-550',
                 fullLabel: 'Toad (2008 Ford F-550)',
                 fuelType: 'Diesel',
-                specs: 'Heavy-Duty DRW • Diesel • Hydraulic Brakes',
+                specs: 'Heavy-Duty DRW • Diesel Flatbed/Dump',
                 pretripExtras: [
-                    { id: 'veh-toad-1', text: '[Toad F-550] Dual rear wheel (DRW) inner/outer tire inspection, spacing & lug torque check', roles: ['crew', 'boss', 'maintenance'] },
-                    { id: 'veh-toad-2', text: '[Toad F-550] Heavy-duty hydro-boost brake pedal feel, power steering fluid & turbo/intercooler hoses', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'toad-1', text: 'Drain fuel/water separator & check diesel tank cap/DEF status', roles: ['crew', 'boss', 'maintenance'] },
+                    { id: 'toad-2', text: 'Verify dual rear wheel (DRW) lug torque & inner/outer tire clearance', roles: ['crew', 'boss', 'maintenance'] },
+                    { id: 'toad-3', text: 'Test dump bed/hydraulic pump controls & safety prop (if equipped)', roles: ['crew', 'boss', 'maintenance'] }
                 ],
                 refuelExtras: [
-                    { id: 'ref-toad-1', text: '[Toad F-550] Refuel Diesel tank (verify green diesel nozzle!) & drain water separator if needed', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'toad-ref-1', text: 'Refill DIESEL only (check yellow cap) & log mileage/hours', roles: ['crew', 'boss', 'maintenance'] }
                 ]
             },
             {
                 id: 'turtle',
                 nickname: 'Turtle',
-                model: '2012 Ford F-550',
-                fullLabel: 'Turtle (2012 Ford F-550)',
-                fuelType: 'Diesel + DEF',
-                specs: 'Heavy-Duty DRW • Diesel / DEF • Hydraulic Brakes',
+                model: '2014 Ford F-350',
+                fullLabel: 'Turtle (2014 Ford F-350)',
+                fuelType: 'Diesel / Gas',
+                specs: '1-Ton Crew Rig • Heavy Tow Package',
                 pretripExtras: [
-                    { id: 'veh-turtle-1', text: '[Turtle F-550] Dual rear wheel (DRW) inner/outer tire inspection, tread & lug nut check', roles: ['crew', 'boss', 'maintenance'] },
-                    { id: 'veh-turtle-2', text: '[Turtle F-550] DEF gauge level check & heavy-duty hydraulic brake/booster inspection', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'turtle-1', text: 'Inspect 7-pin trailer wiring, brake controller gain & hitch latch', roles: ['crew', 'boss', 'maintenance'] },
+                    { id: 'turtle-2', text: 'Check service body/tool box latches, ladder rack & weather seals', roles: ['crew', 'boss', 'maintenance'] }
                 ],
                 refuelExtras: [
-                    { id: 'ref-turtle-1', text: '[Turtle F-550] Refuel Diesel tank (green nozzle) & top off DEF fluid if below 1/2 tank', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'turtle-ref-1', text: 'Top off rig tank & check DEF gauge (if diesel)', roles: ['crew', 'boss', 'maintenance'] }
                 ]
             },
             {
                 id: 'walrus',
                 nickname: 'Walrus',
-                model: '1998 Dodge 3500 Flatbed Dump',
-                fullLabel: 'Walrus (1998 Dodge 3500 Flatbed Dump)',
-                fuelType: 'Diesel',
-                specs: '1-Ton Flatbed Dump • Hydraulic Hoist & Safety Prop',
+                model: '2019 Ford F-250',
+                fullLabel: 'Walrus (2019 Ford F-250)',
+                fuelType: 'Gas / Diesel',
+                specs: '3/4-Ton Crew Cab • Utility Rig',
                 pretripExtras: [
-                    { id: 'veh-walrus-1', text: '[Walrus Dump] Dump bed hydraulic fluid reservoir, hoist cylinder & high-pressure hoses leak check', roles: ['crew', 'boss', 'maintenance'] },
-                    { id: 'veh-walrus-2', text: '[Walrus Dump] Bed safety prop bar stowed, dump controller tested & flatbed side stakes/tailgate latched', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'walrus-1', text: 'Check bed rack tie-downs, hitch pin & trailer brake controller', roles: ['crew', 'boss', 'maintenance'] }
                 ],
                 refuelExtras: [
-                    { id: 'ref-walrus-1', text: '[Walrus Dump] Dump bed completely emptied/swept clean, hoist lowered & hydraulic fluid checked', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'walrus-ref-1', text: 'Verify fuel type & top off tank before parking', roles: ['crew', 'boss', 'maintenance'] }
                 ]
             },
             {
                 id: 'mulecat',
                 nickname: 'Mulecat',
-                model: 'Dodge 2500',
-                fullLabel: 'Mulecat (Dodge 2500)',
+                model: 'UTV / Side-by-Side',
+                fullLabel: 'Mulecat (UTV / Side-by-Side)',
                 fuelType: 'Gas / Diesel',
-                specs: '3/4-Ton HD Pickup • 4x4 & Hitch/Tow Rig',
+                specs: 'Off-Road Utility • Spray & Hauling',
                 pretripExtras: [
-                    { id: 'veh-mulecat-1', text: '[Mulecat 2500] 4x4 transfer case engagement, front hubs & receiver hitch/wiring harness check', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'mulecat-1', text: 'Inspect UTV tires, CV boots, dump bed latch & roll cage', roles: ['crew', 'boss', 'maintenance'] }
                 ],
                 refuelExtras: [
-                    { id: 'ref-mulecat-1', text: '[Mulecat 2500] Bed/toolboxes cleared of brush & fuel tank topped off for morning dispatch', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'mulecat-ref-1', text: 'Top off tank & check air filter for heavy dust', roles: ['crew', 'boss', 'maintenance'] }
                 ]
             },
             {
                 id: 'cricket',
                 nickname: 'Cricket',
-                model: 'Utility UTV / Side-by-Side',
-                fullLabel: 'Cricket (Utility UTV / Side-by-Side)',
-                fuelType: 'Unleaded Gas',
-                specs: 'Off-Road 4x4 UTV • Winch, Skid Plate & Trailer Tie-Downs',
+                model: 'Compact Utility Rig',
+                fullLabel: 'Cricket (Compact Utility Rig)',
+                fuelType: 'Gas',
+                specs: 'Light Duty • Access & Scouting',
                 pretripExtras: [
-                    { id: 'veh-cricket-1', text: '[Cricket UTV] Off-road tire pressure/beads, CV boots, skid plates & suspension arms check', roles: ['crew', 'boss', 'maintenance'] },
-                    { id: 'veh-cricket-2', text: '[Cricket UTV] Roll cage, door nets/seatbelts, winch cable/hook & 4-point trailer tie-down straps', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'cricket-1', text: 'Check fluids, wiper blades, spare tire & recovery gear', roles: ['crew', 'boss', 'maintenance'] }
                 ],
                 refuelExtras: [
-                    { id: 'ref-cricket-1', text: '[Cricket UTV] Refuel unleaded gas, pressure-wash/brush mud & invasive seeds off undercarriage, inspect winch', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'cricket-ref-1', text: 'Top off unleaded fuel & log mileage', roles: ['crew', 'boss', 'maintenance'] }
+                ]
+            },
+            {
+                id: 'ant',
+                nickname: 'Ant',
+                model: 'Kubota 26hp Tractor',
+                fullLabel: 'Ant (Kubota 26hp Tractor)',
+                fuelType: 'Diesel',
+                specs: 'Compact Tractor • 26hp • Loader / PTO',
+                pretripExtras: [
+                    { id: 'ant-1', text: 'Check hydraulic oil level, loader pins & quick-attach lock levers', roles: ['crew', 'boss', 'maintenance'] },
+                    { id: 'ant-2', text: 'Inspect 3-point hitch, PTO shield, ROPS bar & seatbelt', roles: ['crew', 'boss', 'maintenance'] }
+                ],
+                refuelExtras: [
+                    { id: 'ant-ref-1', text: 'Refill DIESEL tank & log engine hours', roles: ['crew', 'boss', 'maintenance'] }
                 ]
             },
             {
                 id: 'other',
-                nickname: 'Other / Rental',
-                model: 'Rental or Spare Unit',
-                fullLabel: 'Other / Rental',
+                nickname: 'Other',
+                model: 'Rental / Trailer / Misc',
+                fullLabel: 'Other (Rental / Trailer / Misc)',
                 fuelType: 'Verify Fuel',
-                specs: 'General Fleet / Rental Unit',
+                specs: 'Non-Standard Rig or Rental Unit',
                 pretripExtras: [
-                    { id: 'veh-other-1', text: '[Rental/Other] Confirm fuel type (Gas vs Diesel), registration/insurance card & walkaround damage check', roles: ['crew', 'boss', 'maintenance'] }
+                    { id: 'other-1', text: 'Verify fuel type, insurance card, hitch & load security', roles: ['crew', 'boss', 'maintenance'] }
                 ],
-                refuelExtras: []
+                refuelExtras: [
+                    { id: 'other-ref-1', text: 'Refuel per rental/unit label & keep receipt', roles: ['crew', 'boss', 'maintenance'] }
+                ]
             }
         ];
+
+        // Default Multi-Unit Maintenance Inspection Definitions (Box 1: Vehicles, Box 2: Equipment)
+        const MAINT_INSPECTION_UNITS = [
+            ...FLEET_VEHICLES.map(rig => ({
+                id: `veh-${rig.id}`,
+                rigId: rig.id,
+                type: 'Vehicle',
+                nickname: rig.nickname,
+                title: rig.fullLabel,
+                specs: rig.specs,
+                items: [
+                    'Engine oil, coolant, brake & washer fluid levels checked',
+                    'Tires, tread depth, sidewalls & lug nuts inspected',
+                    'Lights, turn signals, brake lights & horn verified',
+                    'Brakes, steering, wipers & safety gear (extinguisher/kit) intact',
+                    'Trailer hitch, 7-pin wiring & breakaway cable checked'
+                ]
+            })),
+            {
+                id: 'eq-chainsaws',
+                rigId: 'shop-chainsaws',
+                type: 'Equipment',
+                nickname: 'Chainsaws',
+                title: 'Chainsaws',
+                specs: 'Chain Brakes • Bars • Air Filters',
+                items: [
+                    'Chain brake engages & releases properly',
+                    'Chain sharpness, tension & drive links inspected',
+                    'Guide bar dressed, oil hole clear & sprocket greased',
+                    'Air filter, spark plug & muffler spark arrestor clean',
+                    'Pull cord, throttle trigger & kill switch functional'
+                ]
+            },
+            {
+                id: 'eq-brushcutters',
+                rigId: 'shop-brushcutters',
+                type: 'Equipment',
+                nickname: 'Brush Cutters',
+                title: 'Brush Cutters',
+                specs: 'Blades • Gearheads • Harnesses',
+                items: [
+                    'Blade/head secure with zero cracks & debris guard intact',
+                    'Gearhead grease level checked',
+                    'Air filter & spark arrestor clean',
+                    'Harness straps, hip pad & quick-release latch verified'
+                ]
+            },
+            {
+                id: 'eq-waterpumps',
+                rigId: 'shop-waterpumps',
+                type: 'Equipment',
+                nickname: 'Water Pumps',
+                title: 'Water Pumps',
+                specs: 'Hoses • Seals • Oil Level',
+                items: [
+                    'Engine oil level & air filter checked',
+                    'Suction/discharge hoses, gaskets & strainer basket intact',
+                    'Pump primed & tested with no seal leaks',
+                    'Fuel shutoff valve & spark arrestor inspected'
+                ]
+            },
+            {
+                id: 'eq-handtools',
+                rigId: 'shop-handtools',
+                type: 'Equipment',
+                nickname: 'Hand Tools',
+                title: 'Hand Tools',
+                specs: 'Edges • Handles • Sheaths',
+                items: [
+                    'Handles free of cracks, splinters or loose heads',
+                    'Blades/edges sharpened, oiled & free of heavy rust',
+                    'Protective sheaths/guards present for transport',
+                    'Full tool inventory counted & racked neatly'
+                ]
+            }
+        ];
+
+        let isMaintUnitEditMode = false;
+
+        function getAllMaintUnits() {
+            ensureMaintSessionState();
+            return [...MAINT_INSPECTION_UNITS, ...(appState.maintSession.customEquipment || [])];
+        }
+
+        function ensureMaintSessionState() {
+            if (!appState.maintSession || typeof appState.maintSession !== 'object') {
+                appState.maintSession = {
+                    activeUnitId: MAINT_INSPECTION_UNITS[0].id,
+                    units: {},
+                    customEquipment: []
+                };
+            }
+            if (!appState.maintSession.units || typeof appState.maintSession.units !== 'object') {
+                appState.maintSession.units = {};
+            }
+            if (!Array.isArray(appState.maintSession.customEquipment)) {
+                appState.maintSession.customEquipment = [];
+            }
+            if (!appState.maintSession.activeUnitId) {
+                appState.maintSession.activeUnitId = MAINT_INSPECTION_UNITS[0].id;
+            }
+        }
+
+        function getMaintUnitState(unitId) {
+            ensureMaintSessionState();
+            const allUnits = getAllMaintUnits();
+            const def = allUnits.find(u => u.id === unitId) || allUnits[0];
+            if (!appState.maintSession.units[def.id]) {
+                appState.maintSession.units[def.id] = {
+                    saved: false,
+                    savedAt: '',
+                    notes: '',
+                    items: (def.items || []).map((text, idx) => ({
+                        id: `${def.id}-item-${idx}`,
+                        text,
+                        checked: false,
+                        flagNote: ''
+                    }))
+                };
+            }
+            return appState.maintSession.units[def.id];
+        }
+
+        function addCustomMaintEquipment() {
+            const inp = document.getElementById('maint-add-equipment-input');
+            if (!inp) return;
+            const name = inp.value.trim();
+            if (!name) {
+                showToast('Enter an equipment name first', 'warning');
+                inp.focus();
+                return;
+            }
+            ensureMaintSessionState();
+            const newId = `eq-custom-${Date.now()}`;
+            const newUnit = {
+                id: newId,
+                rigId: `shop-${newId}`,
+                type: 'Equipment',
+                nickname: name,
+                title: name,
+                specs: 'Custom Shop Equipment',
+                custom: true,
+                items: [
+                    'Visual condition, frame, guards & housing intact',
+                    'Fluid/fuel/battery levels checked',
+                    'Safety switches, hoses & fasteners inspected',
+                    'Cleaned, lubricated & ready for field use'
+                ]
+            };
+            appState.maintSession.customEquipment.push(newUnit);
+            appState.maintSession.activeUnitId = newId;
+            inp.value = '';
+            saveState();
+            renderMaintInspectionSession();
+            showToast(`Added "${name}" to Equipment box!`, 'success');
+        }
+
+        function deleteCustomMaintEquipment(unitId, event) {
+            if (event) event.stopPropagation();
+            ensureMaintSessionState();
+            const target = (appState.maintSession.customEquipment || []).find(u => u.id === unitId);
+            if (!target) return;
+            appState.maintSession.customEquipment = appState.maintSession.customEquipment.filter(u => u.id !== unitId);
+            delete appState.maintSession.units[unitId];
+            if (appState.maintSession.activeUnitId === unitId) {
+                appState.maintSession.activeUnitId = MAINT_INSPECTION_UNITS[0].id;
+            }
+            saveState();
+            renderMaintInspectionSession();
+            showToast(`Removed "${target.nickname}"`, 'info');
+        }
+
+        function toggleMaintUnitEditMode() {
+            isMaintUnitEditMode = !isMaintUnitEditMode;
+            renderMaintInspectionSession();
+        }
+
+        function addMaintUnitItem() {
+            const inp = document.getElementById('maint-add-item-input');
+            if (!inp) return;
+            const text = inp.value.trim();
+            if (!text) {
+                showToast('Enter a checklist item first', 'warning');
+                inp.focus();
+                return;
+            }
+            ensureMaintSessionState();
+            const uState = getMaintUnitState(appState.maintSession.activeUnitId);
+            uState.items.push({
+                id: `${appState.maintSession.activeUnitId}-custom-${Date.now()}`,
+                text,
+                checked: false,
+                flagNote: ''
+            });
+            inp.value = '';
+            saveState();
+            renderMaintInspectionSession();
+            showToast('Checklist item added!', 'success');
+        }
+
+        function updateMaintUnitItemText(unitId, itemId, newText) {
+            const trimmed = (newText || '').trim();
+            if (!trimmed) return;
+            const uState = getMaintUnitState(unitId);
+            const item = uState.items.find(i => i.id === itemId);
+            if (item) {
+                item.text = trimmed;
+                saveState();
+            }
+        }
+
+        function deleteMaintUnitItem(unitId, itemId) {
+            const uState = getMaintUnitState(unitId);
+            uState.items = uState.items.filter(i => i.id !== itemId);
+            saveState();
+            renderMaintInspectionSession();
+            showToast('Checklist item removed', 'info');
+        }
+
+        function selectMaintUnit(unitId) {
+            ensureMaintSessionState();
+            appState.maintSession.activeUnitId = unitId;
+            saveState();
+            renderMaintInspectionSession();
+        }
+
+        function toggleMaintUnitItem(unitId, itemId) {
+            const uState = getMaintUnitState(unitId);
+            const item = uState.items.find(i => i.id === itemId);
+            if (!item) return;
+            item.checked = !item.checked;
+            saveState();
+            renderMaintInspectionSession();
+        }
+
+        function saveActiveMaintUnitNotes(val) {
+            ensureMaintSessionState();
+            const uState = getMaintUnitState(appState.maintSession.activeUnitId);
+            uState.notes = val;
+            saveState();
+            renderMaintSessionReportPreview();
+        }
+
+        function saveCurrentMaintUnit(goNext) {
+            ensureMaintSessionState();
+            const allUnits = getAllMaintUnits();
+            const activeId = appState.maintSession.activeUnitId;
+            const uState = getMaintUnitState(activeId);
+            uState.saved = true;
+            uState.savedAt = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+            const def = allUnits.find(u => u.id === activeId);
+            if (goNext && def) {
+                const idx = allUnits.findIndex(u => u.id === activeId);
+                const nextDef = allUnits[(idx + 1) % allUnits.length];
+                appState.maintSession.activeUnitId = nextDef.id;
+            }
+            saveState();
+            renderMaintInspectionSession();
+            showToast(`${def ? def.nickname : 'Unit'} inspection saved!`, 'success');
+        }
+
+        function buildMaintSessionReportText() {
+            ensureMaintSessionState();
+            const allUnits = getAllMaintUnits();
+            const dateStr = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            let savedCount = 0;
+            const sections = [];
+
+            allUnits.forEach(def => {
+                const uState = appState.maintSession.units[def.id];
+                if (!uState || (!uState.saved && !uState.notes.trim() && !uState.items.some(i => i.checked))) return;
+                if (uState.saved) savedCount++;
+                const done = uState.items.filter(i => i.checked).length;
+                let block = `• ${def.title} [${done}/${uState.items.length}]${uState.saved ? ` (Saved ${uState.savedAt})` : ' (Draft)'}`;
+                if (uState.notes && uState.notes.trim()) {
+                    block += `\n  Notes: ${uState.notes.trim()}`;
+                }
+                sections.push(block);
+            });
+
+            let txt = `🔧 MAINTENANCE FLEET & EQUIPMENT REPORT\n`;
+            txt += `Date: ${dateStr} | Inspector: ${appState.crew || getCurrentRoleObj().label}\n`;
+            txt += `Units Logged: ${savedCount}/${allUnits.length}\n`;
+            txt += `------------------------------------\n`;
+            txt += sections.length > 0 ? sections.join('\n') : 'No units inspected yet. Select a unit above and click Save Unit Inspection.';
+            return txt;
+        }
+
+        function renderMaintSessionReportPreview() {
+            const el = document.getElementById('maint-session-report-preview');
+            if (el) el.textContent = buildMaintSessionReportText();
+        }
+
+        function renderMaintInspectionSession() {
+            ensureMaintSessionState();
+            const allUnits = getAllMaintUnits();
+            const vehGrid = document.getElementById('maint-vehicle-list-grid');
+            const eqGrid = document.getElementById('maint-equipment-list-grid');
+            const vehProg = document.getElementById('maint-vehicles-progress');
+            const eqProg = document.getElementById('maint-equipment-progress');
+            const progressPill = document.getElementById('maint-session-progress-pill');
+            if (!vehGrid && !eqGrid) return;
+
+            const activeId = appState.maintSession.activeUnitId;
+            const vehUnits = allUnits.filter(u => u.type === 'Vehicle');
+            const eqUnits = allUnits.filter(u => u.type === 'Equipment');
+            const vehSaved = vehUnits.filter(u => appState.maintSession.units[u.id]?.saved).length;
+            const eqSaved = eqUnits.filter(u => appState.maintSession.units[u.id]?.saved).length;
+            const savedCount = vehSaved + eqSaved;
+
+            if (progressPill) progressPill.textContent = `${savedCount}/${allUnits.length} Saved`;
+            if (vehProg) vehProg.textContent = `${vehSaved}/${vehUnits.length} Saved`;
+            if (eqProg) eqProg.textContent = `${eqSaved}/${eqUnits.length} Saved`;
+
+            const renderUnitBtn = (def, container) => {
+                if (!container) return;
+                const uState = appState.maintSession.units[def.id];
+                const isSelected = def.id === activeId;
+                const isSaved = !!(uState && uState.saved);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectMaintUnit(def.id);
+                btn.className = isSelected
+                    ? 'min-h-[44px] px-3 py-2 rounded-lg bg-forest-900 text-white border-2 border-emerald-400 shadow text-left transition flex items-center justify-between gap-2'
+                    : (isSaved
+                        ? 'min-h-[44px] px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-2 border-emerald-500 text-left transition flex items-center justify-between gap-2'
+                        : 'min-h-[44px] px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-800 border-2 border-slate-300 text-left transition flex items-center justify-between gap-2');
+                btn.innerHTML = `
+                    <span class="font-extrabold text-xs sm:text-sm leading-tight truncate">${escapeHtml(def.nickname)}</span>
+                    <span class="flex items-center gap-1.5 shrink-0">
+                        <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${isSaved ? 'bg-emerald-600 text-white' : (isSelected ? 'bg-emerald-400 text-slate-950' : 'bg-slate-200 text-slate-600')}">${isSaved ? '✓ Saved' : 'Inspect'}</span>
+                        ${def.custom ? `<span onclick="deleteCustomMaintEquipment('${escapeHtml(def.id)}', event)" title="Remove equipment" class="w-5 h-5 rounded bg-red-100 hover:bg-red-600 text-red-700 hover:text-white flex items-center justify-center text-xs font-bold">×</span>` : ''}
+                    </span>
+                `;
+                container.appendChild(btn);
+            };
+
+            if (vehGrid) {
+                vehGrid.innerHTML = '';
+                vehUnits.forEach(def => renderUnitBtn(def, vehGrid));
+            }
+            if (eqGrid) {
+                eqGrid.innerHTML = '';
+                eqUnits.forEach(def => renderUnitBtn(def, eqGrid));
+            }
+
+            const activeDef = allUnits.find(u => u.id === activeId) || allUnits[0];
+            const activeState = getMaintUnitState(activeDef.id);
+
+            const typeEl = document.getElementById('maint-active-unit-type');
+            const titleEl = document.getElementById('maint-active-unit-title');
+            const specsEl = document.getElementById('maint-active-unit-specs');
+            const statusEl = document.getElementById('maint-active-unit-status');
+            const itemsEl = document.getElementById('maint-active-unit-items');
+            const notesEl = document.getElementById('maint-active-unit-notes');
+            const editBtn = document.getElementById('btn-maint-edit-items');
+
+            if (typeEl) typeEl.textContent = activeDef.type;
+            if (titleEl) titleEl.textContent = activeDef.title;
+            if (specsEl) specsEl.textContent = activeDef.specs;
+            if (editBtn) {
+                editBtn.textContent = isMaintUnitEditMode ? 'Done Editing' : 'Edit Items';
+                editBtn.className = isMaintUnitEditMode
+                    ? 'min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider border border-amber-600 transition'
+                    : 'min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-amber-100 text-slate-800 hover:text-amber-950 font-extrabold text-xs uppercase tracking-wider border border-slate-300 transition';
+            }
+            if (statusEl) {
+                statusEl.textContent = activeState.saved ? `Saved ${activeState.savedAt}` : 'Not Saved';
+                statusEl.className = activeState.saved
+                    ? 'px-2.5 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-600 text-white'
+                    : 'px-2.5 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700';
+            }
+            if (notesEl) notesEl.value = activeState.notes || '';
+
+            if (itemsEl) {
+                itemsEl.innerHTML = '';
+                activeState.items.forEach(item => {
+                    if (isMaintUnitEditMode) {
+                        const row = document.createElement('div');
+                        row.className = 'w-full min-h-[44px] p-2 rounded-xl border-2 border-amber-400 bg-amber-50/40 flex items-center gap-2';
+                        row.innerHTML = `
+                            <input type="text" value="${escapeHtml(item.text)}"
+                                onchange="updateMaintUnitItemText('${escapeHtml(activeDef.id)}', '${escapeHtml(item.id)}', this.value)"
+                                class="flex-1 min-h-[36px] px-2.5 rounded-lg border border-amber-400 bg-white text-xs sm:text-sm font-bold text-slate-900 focus:outline-none">
+                            <button type="button" onclick="deleteMaintUnitItem('${escapeHtml(activeDef.id)}', '${escapeHtml(item.id)}')"
+                                class="min-h-[36px] px-2.5 rounded-lg bg-red-100 hover:bg-red-600 text-red-700 hover:text-white font-extrabold text-xs uppercase transition">
+                                Del
+                            </button>
+                        `;
+                        itemsEl.appendChild(row);
+                    } else {
+                        const row = document.createElement('button');
+                        row.type = 'button';
+                        row.onclick = () => toggleMaintUnitItem(activeDef.id, item.id);
+                        row.className = `w-full min-h-[44px] p-2.5 rounded-xl border-2 flex items-center gap-2.5 text-left transition ${item.checked ? 'border-emerald-500 bg-emerald-50' : 'border-slate-300 bg-slate-50 hover:bg-white'}`;
+                        row.innerHTML = `
+                            <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${item.checked ? 'bg-emerald-600 text-white' : 'border-2 border-slate-400 bg-white'}">
+                                ${item.checked ? '✓' : ''}
+                            </span>
+                            <span class="text-xs sm:text-sm font-bold ${item.checked ? 'text-slate-500 line-through' : 'text-slate-900'}">${escapeHtml(item.text)}</span>
+                        `;
+                        itemsEl.appendChild(row);
+                    }
+                });
+            }
+
+            renderMaintSessionReportPreview();
+        }
+
+        function copyMaintSessionReport() {
+            const text = buildMaintSessionReportText();
+            const tempArea = document.createElement('textarea');
+            tempArea.value = text;
+            tempArea.style.position = 'fixed';
+            tempArea.style.left = '-9999px';
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Combined Maintenance Report copied!', 'success');
+            } catch (e) {
+                showToast('Unable to copy automatically.', 'warning');
+            } finally {
+                document.body.removeChild(tempArea);
+            }
+        }
+
+        function archiveMaintSessionReport() {
+            const reportText = buildMaintSessionReportText();
+            const now = new Date();
+            const entry = {
+                id: `maint-${Date.now()}`,
+                archivedAt: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                dateStr: now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+                crew: appState.crew || 'Maintenance Manager',
+                roleSubmitted: 'Maint. Mgr',
+                client: '',
+                project: 'Shop Fleet Inspection',
+                task: 'Multi-Unit Inspection',
+                rigLabel: 'Multiple Fleet/Equipment Units',
+                fuel: '',
+                clockIn: '',
+                clockOut: '',
+                duration: 'Shop Session',
+                completionSummary: `${MAINT_INSPECTION_UNITS.filter(u => appState.maintSession.units[u.id]?.saved).length}/${MAINT_INSPECTION_UNITS.length} units`,
+                shiftSummary: reportText,
+                shopNotes: '',
+                flaggedItems: [],
+                reviewStatus: 'pending',
+                reviewedBy: '',
+                reviewedAt: '',
+                reviewNotes: ''
+            };
+            appState.archivedShifts.unshift(entry);
+            saveState();
+            pushArchivedShiftToCloud(entry);
+            showToast('Combined inspection report archived to Report tab!', 'success');
+        }
 
         // Base Checklists Structure with Role Tags
         const BASE_CHECKLISTS = {
@@ -1311,7 +1883,7 @@ Generating report...
                 { id: 'ppe-3', text: 'Steel/composite-toe boots & heavy-duty work gloves', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'ppe-4', text: 'High-visibility vests/shirts & weather-appropriate gear', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'ppe-5', text: 'Personal hydration (min. 2L water) & personal first-aid/tick kit', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
-                { id: 'ppe-boss-1', text: '[Field Boss] Tailgate safety briefing held, JHA reviewed & emergency extraction route verified', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Field Boss' },
+                { id: 'ppe-boss-1', text: '[Frog Boss] Tailgate safety briefing held, JHA reviewed & emergency extraction route verified', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Frog Boss' },
                 { id: 'ppe-maint-1', text: '[Maint. Mgr] Shop PPE cabinet restocked (spare chaps, ear plugs, safety glasses & spill pads)', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
             ],
             equipment: [
@@ -1320,7 +1892,7 @@ Generating report...
                 { id: 'eq-3', text: 'Mixed fuel (50:1), straight gas, bar & chain oil, spill kit', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
                 { id: 'eq-4', text: 'Crew first-aid kit, trauma/bleed kit, fire extinguisher (ABC), AED/inReach/radio', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'eq-5', text: 'Herbicide/application logbook & SDS binder (if applicable)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
-                { id: 'eq-boss-1', text: '[Field Boss] Client scope maps, boundary flagging & applicator license credentials verified on-site', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Field Boss' },
+                { id: 'eq-boss-1', text: '[Frog Boss] Client scope maps, boundary flagging & applicator license credentials verified on-site', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Frog Boss' },
                 { id: 'eq-maint-1', text: '[Maint. Mgr] Chainsaw chain brakes, clutch drums, spark arrestors & bar wear rails inspected', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
             ],
             vehicle: [
@@ -1334,7 +1906,7 @@ Generating report...
                 { id: 'cln-1', text: 'All trash, flagging tape, plant pots/tubes, and debris removed from project site', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'cln-2', text: 'Biosecurity / Invasive Species protocol: Boots, treads, and decks brushed/washed free of mud & seeds', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'cln-3', text: 'Final tool count verified (zero tools left on site)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
-                { id: 'cln-boss-1', text: '[Field Boss] Final site walkthrough completed & client/landowner gate locked', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Field Boss' }
+                { id: 'cln-boss-1', text: '[Frog Boss] Final site walkthrough completed & client/landowner gate locked', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Frog Boss' }
             ],
             refuel: [
                 { id: 'ref-1', text: 'Rig & trailer/chipper refueled for tomorrow morning', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
@@ -1347,7 +1919,7 @@ Generating report...
                 { id: 'mnt-2', text: 'Sprayers triple-rinsed and depressurized (if used)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'mnt-3', text: 'Tools wiped down, oiled, and returned to designated truck racks/bins', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'mnt-4', text: 'Battery packs placed on shop chargers', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
-                { id: 'mnt-boss-1', text: '[Field Boss] Crew checklist & flagged defects verified before archiving shift log', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Field Boss' },
+                { id: 'mnt-boss-1', text: '[Frog Boss] Crew checklist & flagged defects verified before archiving shift log', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Frog Boss' },
                 { id: 'mnt-maint-1', text: '[Maint. Mgr] Tag-out any red-tagged saws/rigs & log parts needed in Issue Queue', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
             ]
         };
@@ -1678,6 +2250,21 @@ Generating report...
             }
         }
 
+        function saveSupabaseConfig() {
+            const urlInp = document.getElementById('supabase-url-input');
+            const keyInp = document.getElementById('supabase-key-input');
+            const url = normalizeSupabaseUrl(urlInp ? urlInp.value : '');
+            const anonKey = (keyInp ? keyInp.value : '').trim();
+            if (!url || !anonKey) {
+                showToast('Please enter both Supabase URL and Anon Key', 'warning');
+                return;
+            }
+            localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url, anonKey }));
+            initSupabaseFromConfig();
+            closeCloudSyncModal();
+            showToast('Supabase config saved — syncing now!', 'success');
+        }
+
         function disconnectSupabase() {
             localStorage.removeItem(SUPABASE_CONFIG_KEY);
             if (supabaseClient && supabaseChannel) {
@@ -1987,9 +2574,6 @@ Generating report...
                 renderReportPreview();
                 renderArchivedShiftsList();
             }
-            if (appState.activeTab === 'maintenance_queue') {
-                renderMaintenanceQueue();
-            }
         }
 
         function bindInputs() {
@@ -2247,7 +2831,9 @@ Generating report...
             if (appState.activeTab === 'report') {
                 renderArchivedShiftsList();
             }
-            if (appState.activeTab === 'maintenance_queue') {
+            if (roleId === 'maintenance') {
+                switchTab('maintenance_queue');
+            } else if (appState.activeTab === 'maintenance_queue') {
                 renderMaintenanceQueue();
             }
             updateDashboardMetrics();
@@ -3323,7 +3909,7 @@ Generating report...
                         </div>
                     ` : (canReview ? `
                         <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-200">
-                            <input type="text" id="boss-note-${escapeHtml(entry.id)}" placeholder="Optional Field Boss review note..."
+                            <input type="text" id="boss-note-${escapeHtml(entry.id)}" placeholder="Optional Frog Boss review note..."
                                 class="flex-1 min-h-[42px] px-3 rounded-lg border-2 border-slate-300 text-xs font-semibold focus:border-emerald-600 focus:outline-none">
                             <button type="button" onclick="approveArchivedShift('${escapeHtml(entry.id)}')"
                                 class="min-h-[42px] px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-wider shadow transition">
@@ -3375,6 +3961,7 @@ Generating report...
         }
 
         function renderMaintenanceQueue() {
+            renderMaintInspectionSession();
             const container = document.getElementById('maintenance-issues-list');
             if (!container) return;
             const canResolve = getCurrentRoleObj().canResolveMaintenance;
