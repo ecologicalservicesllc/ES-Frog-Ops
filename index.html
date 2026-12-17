@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Ecological Services Field Ops</title>
+    <!-- Home Screen Icon & Standalone App Tags (Upload icon.png next to index.html in GitHub) -->
+    <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Field Ops">
+    <meta name="theme-color" content="#1B4332">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Supabase JS Client v2 for real-time cloud syncing -->
@@ -1525,6 +1531,13 @@ Generating report...
 
         function subscribeToSupabaseRealtime() {
             if (!supabaseClient) return;
+            // Skip WebSocket Realtime inside sandboxed preview iframes (e.g. Gemini Canvas)
+            // where WebSockets are blocked by the host CSP, while keeping HTTPS sync active.
+            const host = (window.location.hostname || '').toLowerCase();
+            if (window.top !== window.self && (host.includes('googleusercontent') || host.includes('usercontent.goog') || host.includes('google.com') || host === '')) {
+                supabaseChannel = null;
+                return;
+            }
             try {
                 if (supabaseChannel) {
                     supabaseClient.removeChannel(supabaseChannel);
