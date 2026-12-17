@@ -435,11 +435,11 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                     <button type="button" onclick="selectUserRole('maintenance')" data-role="maintenance"
                         class="role-btn min-h-[48px] px-2 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition flex flex-col items-center justify-center text-center">
                         <span>Maint. Mgr</span>
-                        <span class="text-[9px] font-mono opacity-80">Issue Queue</span>
+                        <span class="text-[9px] font-mono opacity-80">Inspections</span>
                     </button>
                     <button type="button" onclick="selectUserRole('boss')" data-role="boss"
                         class="role-btn min-h-[48px] px-2 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition flex flex-col items-center justify-center text-center">
-                        <span>Frog Boss</span>
+                        <span>Boss Frog</span>
                         <span class="text-[9px] font-mono opacity-80">Review & Archive</span>
                     </button>
                 </div>
@@ -549,25 +549,25 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
         <div class="max-w-3xl mx-auto px-2 py-2 grid grid-cols-4 gap-1.5">
             <button onclick="switchTab('morning')" id="tab-btn-morning" 
                 class="min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-forest-800 text-white border-2 border-emerald-400">
-                <span>1. Morning</span>
+                <span>Clock in</span>
                 <span id="badge-morning" class="mt-0.5 px-2 py-0.2 rounded-full text-[11px] font-mono bg-slate-950/60 text-emerald-300">0/0</span>
             </button>
 
             <button onclick="switchTab('eod')" id="tab-btn-eod" 
                 class="min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-slate-800 text-slate-300 hover:bg-slate-700 border-2 border-transparent">
-                <span>2. Wrap-Up</span>
+                <span>Clock out</span>
                 <span id="badge-eod" class="mt-0.5 px-2 py-0.2 rounded-full text-[11px] font-mono bg-slate-950/60 text-slate-300">0/0</span>
             </button>
 
             <button onclick="switchTab('report')" id="tab-btn-report" 
                 class="min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-slate-800 text-slate-300 hover:bg-slate-700 border-2 border-transparent">
-                <span>3. Report</span>
+                <span>Report</span>
                 <span id="badge-archive-count" class="mt-0.5 px-2 py-0.2 rounded-full text-[11px] font-mono bg-slate-950/60 text-slate-300">0 Archived</span>
             </button>
 
             <button onclick="switchTab('maintenance_queue')" id="tab-btn-maintenance_queue" 
                 class="min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-slate-800 text-slate-300 hover:bg-slate-700 border-2 border-transparent">
-                <span>4. Shop Queue</span>
+                <span>Shop Queue</span>
                 <span id="badge-issues" class="mt-0.5 px-2 py-0.2 rounded-full text-[11px] font-mono bg-slate-950/60 text-slate-300">0 Open</span>
             </button>
         </div>
@@ -737,7 +737,7 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
             </div>
 
             <!-- STEP 4: VEHICLE & TRAILER PRE-TRIP INSPECTION -->
-            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+            <div id="step-card-vehicle" class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">04</span>
@@ -865,7 +865,7 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
             </div>
 
             <!-- STEP 6: REFUELING & FLUIDS -->
-            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+            <div id="eod-step-refuel" class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">06</span>
@@ -888,7 +888,7 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
             </div>
 
             <!-- STEP 7: EQUIPMENT ORGANIZATION, CLEANING & MAINTENANCE -->
-            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+            <div id="eod-step-maintenance" class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
                 <div class="flex items-center justify-between mb-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">07</span>
@@ -1059,7 +1059,7 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-900">Daily Shift Report & Archive</h2>
-                        <p class="text-sm text-slate-600 font-medium">Archive completed checklists for Frog Boss review & copy summary.</p>
+                        <p class="text-sm text-slate-600 font-medium">Archive completed checklists for Boss Frog review & copy summary.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="archiveCurrentShift()" 
@@ -1104,8 +1104,8 @@ Generating report...
             <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div>
-                        <h2 class="text-xl font-extrabold text-slate-900">Shift Archive & Frog Boss Review</h2>
-                        <p class="text-sm text-slate-600 font-medium">Completed shift checklists waiting for Frog Boss sign-off.</p>
+                        <h2 class="text-xl font-extrabold text-slate-900">Shift Archive & Boss Frog Review</h2>
+                        <p class="text-sm text-slate-600 font-medium">Completed shift checklists waiting for Boss Frog sign-off.</p>
                     </div>
                     <span id="archive-pending-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-400">0 Pending Review</span>
                 </div>
@@ -1292,9 +1292,9 @@ Generating report...
             },
             boss: {
                 id: 'boss',
-                label: 'Frog Boss',
-                badgeText: 'Frog Boss • Review & Edit',
-                filterDescription: 'Showing Frog Boss safety/oversight items + full daily crew checklists.',
+                label: 'Boss Frog',
+                badgeText: 'Boss Frog • Review & Edit',
+                filterDescription: 'Showing Boss Frog safety/oversight items + full daily crew checklists.',
                 canEditChecklists: true,
                 canReviewArchive: true,
                 canResolveMaintenance: false
@@ -1883,7 +1883,7 @@ Generating report...
                 { id: 'ppe-3', text: 'Steel/composite-toe boots & heavy-duty work gloves', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'ppe-4', text: 'High-visibility vests/shirts & weather-appropriate gear', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'ppe-5', text: 'Personal hydration (min. 2L water) & personal first-aid/tick kit', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
-                { id: 'ppe-boss-1', text: '[Frog Boss] Tailgate safety briefing held, JHA reviewed & emergency extraction route verified', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Frog Boss' },
+                { id: 'ppe-boss-1', text: '[Boss Frog] Tailgate safety briefing held, JHA reviewed & emergency extraction route verified', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Boss Frog' },
                 { id: 'ppe-maint-1', text: '[Maint. Mgr] Shop PPE cabinet restocked (spare chaps, ear plugs, safety glasses & spill pads)', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
             ],
             equipment: [
@@ -1892,7 +1892,7 @@ Generating report...
                 { id: 'eq-3', text: 'Mixed fuel (50:1), straight gas, bar & chain oil, spill kit', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
                 { id: 'eq-4', text: 'Crew first-aid kit, trauma/bleed kit, fire extinguisher (ABC), AED/inReach/radio', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'eq-5', text: 'Herbicide/application logbook & SDS binder (if applicable)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
-                { id: 'eq-boss-1', text: '[Frog Boss] Client scope maps, boundary flagging & applicator license credentials verified on-site', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Frog Boss' },
+                { id: 'eq-boss-1', text: '[Boss Frog] Client scope maps, boundary flagging & applicator license credentials verified on-site', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Boss Frog' },
                 { id: 'eq-maint-1', text: '[Maint. Mgr] Chainsaw chain brakes, clutch drums, spark arrestors & bar wear rails inspected', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
             ],
             vehicle: [
@@ -1906,7 +1906,7 @@ Generating report...
                 { id: 'cln-1', text: 'All trash, flagging tape, plant pots/tubes, and debris removed from project site', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'cln-2', text: 'Biosecurity / Invasive Species protocol: Boots, treads, and decks brushed/washed free of mud & seeds', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'cln-3', text: 'Final tool count verified (zero tools left on site)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
-                { id: 'cln-boss-1', text: '[Frog Boss] Final site walkthrough completed & client/landowner gate locked', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Frog Boss' }
+                { id: 'cln-boss-1', text: '[Boss Frog] Final site walkthrough completed & client/landowner gate locked', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Boss Frog' }
             ],
             refuel: [
                 { id: 'ref-1', text: 'Rig & trailer/chipper refueled for tomorrow morning', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
@@ -1919,7 +1919,7 @@ Generating report...
                 { id: 'mnt-2', text: 'Sprayers triple-rinsed and depressurized (if used)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'mnt-3', text: 'Tools wiped down, oiled, and returned to designated truck racks/bins', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'mnt-4', text: 'Battery packs placed on shop chargers', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
-                { id: 'mnt-boss-1', text: '[Frog Boss] Crew checklist & flagged defects verified before archiving shift log', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Frog Boss' },
+                { id: 'mnt-boss-1', text: '[Boss Frog] Crew checklist & flagged defects verified before archiving shift log', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Boss Frog' },
                 { id: 'mnt-maint-1', text: '[Maint. Mgr] Tag-out any red-tagged saws/rigs & log parts needed in Issue Queue', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
             ]
         };
@@ -2869,6 +2869,16 @@ Generating report...
                 }
             });
 
+            // Hide Step 4 (Vehicle & Trailer Pre-Trip) for Maintenance Manager
+            const vehicleCard = document.getElementById('step-card-vehicle');
+            if (vehicleCard) {
+                if (appState.currentRole === 'maintenance') {
+                    vehicleCard.classList.add('hidden');
+                } else {
+                    vehicleCard.classList.remove('hidden');
+                }
+            }
+
             // Show/hide category Edit Items buttons
             ['ppe', 'equipment'].forEach(cat => {
                 const catBtn = document.getElementById(`btn-edit-cat-${cat}`);
@@ -2895,6 +2905,13 @@ Generating report...
                     switchMaintBtn.classList.remove('hidden');
                 }
             }
+
+            // Hide Refueling & Equipment Org steps in Wrap-Up tab for Maintenance Manager
+            const isMaint = appState.currentRole === 'maintenance';
+            const refuelStep = document.getElementById('eod-step-refuel');
+            const maintStep = document.getElementById('eod-step-maintenance');
+            if (refuelStep) refuelStep.classList.toggle('hidden', isMaint);
+            if (maintStep) maintStep.classList.toggle('hidden', isMaint);
         }
 
         // ==========================================
@@ -3845,19 +3862,19 @@ Generating report...
             saveState();
             pushArchivedShiftToCloud(entry);
             renderArchivedShiftsList();
-            showToast('Shift checklist archived for Field Boss review!', 'success');
+            showToast('Shift checklist archived for Boss Frog review!', 'success');
         }
 
         function approveArchivedShift(shiftId) {
             if (!getCurrentRoleObj().canReviewArchive) {
-                showToast('Switch role to Field Boss to approve archived shifts', 'warning');
+                showToast('Switch role to Boss Frog to approve archived shifts', 'warning');
                 return;
             }
             const entry = (appState.archivedShifts || []).find(a => a.id === shiftId);
             if (!entry) return;
             const noteInput = document.getElementById(`boss-note-${shiftId}`);
             entry.reviewStatus = 'approved';
-            entry.reviewedBy = appState.crew || 'Field Boss';
+            entry.reviewedBy = appState.crew || 'Boss Frog';
             entry.reviewedAt = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             entry.reviewNotes = noteInput ? noteInput.value.trim() : '';
 
@@ -3909,7 +3926,7 @@ Generating report...
                         </div>
                     ` : (canReview ? `
                         <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-200">
-                            <input type="text" id="boss-note-${escapeHtml(entry.id)}" placeholder="Optional Frog Boss review note..."
+                            <input type="text" id="boss-note-${escapeHtml(entry.id)}" placeholder="Optional Boss Frog review note..."
                                 class="flex-1 min-h-[42px] px-3 rounded-lg border-2 border-slate-300 text-xs font-semibold focus:border-emerald-600 focus:outline-none">
                             <button type="button" onclick="approveArchivedShift('${escapeHtml(entry.id)}')"
                                 class="min-h-[42px] px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-wider shadow transition">
