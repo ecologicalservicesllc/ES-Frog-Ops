@@ -1665,22 +1665,16 @@ Generating report...
             }
         }
 
-        function saveSupabaseConfig() {
-            const rawUrl = (document.getElementById('supabase-url-input')?.value || '').trim();
-            const url = normalizeSupabaseUrl(rawUrl);
-            const anonKey = (document.getElementById('supabase-key-input')?.value || '').trim();
-            if (!url || !anonKey) {
-                showToast('Please enter both Supabase URL and Anon Key', 'warning');
-                return;
-            }
-            try {
-                localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url, anonKey }));
-                const urlInp = document.getElementById('supabase-url-input');
-                if (urlInp) urlInp.value = url;
-                initSupabaseFromConfig();
-                showToast('Supabase config saved — syncing data...', 'success');
-            } catch (err) {
-                showToast('Could not save Supabase config', 'warning');
+        function openCloudSyncModal() {
+            const cfg = getSavedSupabaseConfig();
+            const urlInp = document.getElementById('supabase-url-input');
+            const keyInp = document.getElementById('supabase-key-input');
+            if (urlInp) urlInp.value = cfg.url || '';
+            if (keyInp) keyInp.value = cfg.anonKey || '';
+            const modal = document.getElementById('cloud-sync-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
             }
         }
 
@@ -2922,6 +2916,517 @@ Generating report...
         }
 
         // ==========================================
+        // ADD / REMOVE CUSTOM CHECKLIST ITEMS
+        // ==========================================
+        function addCustomItem(category) {
+            const inp = document.getElementById(`add-input-${category}`);
+            if (!inp) return;
+            const text = inp.value.trim();
+            if (!text) {
+                showToast('Please enter an item description first', 'warning');
+                inp.focus();
+                return;
+            }
+            if (!appState.checklists[category]) appState.checklists[category] = [];
+            appState.checklists[category].push({
+                id: `${category}-custom-${Date.now()}`,
+                text,
+                checked: false,
+                flagNote: '',
+                custom: true,
+                roles: ['crew', 'boss', 'maintenance']
+            });
+            inp.value = '';
+            saveState();
+            renderChecklistCategory(category);
+            showToast('Custom item added', 'success');
+        }
+
+        function removeCustomItem(category, id) {
+            if (!appState.checklists[category]) return;
+            appState.checklists[category] = appState.checklists[category].filter(i => i.id !== id);
+            saveState();
+            renderChecklistCategory(category);
+            showToast('Custom item removed', 'info');
+        }
+
+        // ==========================================
+        // FLAG ISSUE MODAL & MAINTENANCE SYNC
+        // ==========================================
+        function openFlagModal(category, id) {
+            const item = (appState.checklists[category] || []).find(i => i.id === id);
+            if (!item) return;
+            activeFlagTarget = { category, id };
+            const labelEl = document.getElementById('flag-item-label');
+            const inputEl = document.getElementById('flag-note-input');
+            if (labelEl) labelEl.textContent = item.text;
+            if (inputEl) inputEl.value = item.flagNote || '';
+            const modal = document.getElementById('flag-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => { if (inputEl) inputEl.focus(); }, 40);
+            }
+        }
+
+        function closeFlagModal() {
+            const modal = document.getElementById('flag-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            activeFlagTarget = { category: null, id: null };
+        }
+
+        function clearFlagNote() {
+            const { category, id } = activeFlagTarget;
+            if (!category || !id) return;
+            const item = (appState.checklists[category] || []).find(i => i.id === id);
+            if (item) {
+                item.flagNote = '';
+            }
+            const existingIssue = appState.maintenanceIssues.find(iss => iss.itemId === id && iss.status === 'open');
+            if (existingIssue) {
+                appState.maintenanceIssues = appState.maintenanceIssues.filter(iss => iss.id !== existingIssue.id);
+                deleteMaintenanceIssueFromCloud(existingIssue.id);
+            }
+            saveState();
+            renderChecklistCategory(category);
+            closeFlagModal();
+            showToast('Flag cleared', 'info');
+        }
+
+        function saveFlagNote() {
+            const { category, id } = activeFlagTarget;
+            if (!category || !id) return;
+            const inputEl = document.getElementById('flag-note-input');
+            const note = inputEl ? inputEl.value.trim() : '';
+            const item = (appState.checklists[category] || []).find(i => i.id === id);
+            if (!item) return;
+
+            if (!note) {
+                clearFlagNote();
+                return;
+            }
+
+            item.flagNote = note;
+            const rig = getSelectedVehicle();
+            const catLabels = {
+                ppe: 'PPE Check',
+                equipment: 'Field Gear & Tools',
+                vehicle: `Vehicle Pre-Trip (${rig.nickname})`,
+                cleanup: 'Site Clean-Up & Biosecurity',
+                refuel: `Refueling & Fluids (${rig.nickname})`,
+                maintenance: 'Equipment Org & Maint'
+            };
+
+            let issue = appState.maintenanceIssues.find(iss => iss.itemId === id && iss.rigId === rig.id && iss.status === 'open');
+            if (issue) {
+                issue.description = note;
+            } else {
+                issue = {
+                    id: `iss-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    createdAt: new Date().toISOString(),
+                    dateStr: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                    rigId: rig.id,
+                    rigLabel: rig.fullLabel,
+                    categoryLabel: catLabels[category] || category,
+                    itemId: item.id,
+                    itemText: item.text,
+                    description: note,
+                    reportedBy: appState.crew || getCurrentRoleObj().label,
+                    status: 'open',
+                    resolvedAt: '',
+                    resolvedBy: '',
+                    resolutionNote: ''
+                };
+                appState.maintenanceIssues.unshift(issue);
+            }
+
+            saveState();
+            renderChecklistCategory(category);
+            pushMaintenanceIssueToCloud(issue);
+            closeFlagModal();
+            showToast('Issue flagged & sent to Shop Queue!', 'warning');
+        }
+
+        function syncShopNotesToMaintenanceQueue() {
+            const notes = (appState.shopNotes || '').trim();
+            if (!notes) return;
+            const rig = getSelectedVehicle();
+            const existing = appState.maintenanceIssues.find(iss => iss.itemId === `shoplog-${getTodayDateKey()}-${rig.id}` && iss.status === 'open');
+            if (existing) {
+                existing.description = notes;
+                saveState();
+                pushMaintenanceIssueToCloud(existing);
+                return;
+            }
+            const issue = {
+                id: `iss-shop-${Date.now()}`,
+                createdAt: new Date().toISOString(),
+                dateStr: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                rigId: rig.id,
+                rigLabel: rig.fullLabel,
+                categoryLabel: 'Shop Manager Log',
+                itemId: `shoplog-${getTodayDateKey()}-${rig.id}`,
+                itemText: 'End-of-Day Shop Maintenance Notes',
+                description: notes,
+                reportedBy: appState.crew || getCurrentRoleObj().label,
+                status: 'open',
+                resolvedAt: '',
+                resolvedBy: '',
+                resolutionNote: ''
+            };
+            appState.maintenanceIssues.unshift(issue);
+            saveState();
+            pushMaintenanceIssueToCloud(issue);
+        }
+
+        // ==========================================
+        // NAVIGATION TABS & DASHBOARD METRICS
+        // ==========================================
+        function switchTab(tabId) {
+            const validTabs = ['morning', 'eod', 'report', 'maintenance_queue'];
+            if (!validTabs.includes(tabId)) tabId = 'morning';
+            appState.activeTab = tabId;
+
+            validTabs.forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (view) {
+                    if (t === tabId) view.classList.remove('hidden');
+                    else view.classList.add('hidden');
+                }
+                if (btn) {
+                    if (t === tabId) {
+                        btn.className = 'min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-forest-800 text-white border-2 border-emerald-400';
+                    } else {
+                        btn.className = 'min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-slate-800 text-slate-300 hover:bg-slate-700 border-2 border-transparent';
+                    }
+                }
+            });
+
+            if (tabId === 'report') {
+                renderReportPreview();
+                renderArchivedShiftsList();
+            } else if (tabId === 'maintenance_queue') {
+                renderMaintenanceQueue();
+            }
+            saveState();
+        }
+
+        function updateDashboardMetrics() {
+            const morningCats = ['ppe', 'equipment', 'vehicle'];
+            const eodCats = ['cleanup', 'refuel', 'maintenance'];
+
+            let morningDone = 0, morningTotal = 0;
+            let eodDone = 0, eodTotal = 0;
+            let openFlags = 0;
+
+            const vehStatus = isVehicleInspectionDue(appState.vehicleId);
+
+            Object.keys(appState.checklists).forEach(cat => {
+                const visible = (appState.checklists[cat] || []).filter(isItemVisibleForCurrentRole);
+                const done = visible.filter(i => i.checked).length;
+                openFlags += visible.filter(i => i.flagNote && i.flagNote.trim()).length;
+
+                const catPill = document.getElementById(`count-${cat}`);
+                if (catPill) {
+                    if (cat === 'vehicle' && !vehStatus.due && !forceVehicleInspection) {
+                        catPill.textContent = 'Up to Date';
+                    } else {
+                        catPill.textContent = `${done}/${visible.length}`;
+                    }
+                }
+
+                if (morningCats.includes(cat)) {
+                    if (!(cat === 'vehicle' && !vehStatus.due && !forceVehicleInspection)) {
+                        morningDone += done;
+                        morningTotal += visible.length;
+                    }
+                } else if (eodCats.includes(cat)) {
+                    eodDone += done;
+                    eodTotal += visible.length;
+                }
+            });
+
+            const totalTasks = morningTotal + eodTotal + 2;
+            const completedTasks = morningDone + eodDone + (appState.clockInTime ? 1 : 0) + (appState.clockOutTime ? 1 : 0);
+            const pct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+            const progressText = document.getElementById('overall-progress-text');
+            const progressBar = document.getElementById('overall-progress-bar');
+            if (progressText) progressText.textContent = `${pct}% (${completedTasks}/${totalTasks})`;
+            if (progressBar) progressBar.style.width = `${pct}%`;
+
+            const badgeMorning = document.getElementById('badge-morning');
+            const badgeEod = document.getElementById('badge-eod');
+            if (badgeMorning) badgeMorning.textContent = `${morningDone}/${morningTotal}`;
+            if (badgeEod) badgeEod.textContent = `${eodDone}/${eodTotal}`;
+
+            const statusBadge = document.getElementById('shift-status-text');
+            if (statusBadge) {
+                if (appState.clockOutTime) statusBadge.textContent = 'Shift Complete';
+                else if (appState.clockInTime) statusBadge.textContent = 'On The Clock';
+                else statusBadge.textContent = 'Morning Prep';
+            }
+
+            const eodDur = document.getElementById('eod-duration-display');
+            const eodComp = document.getElementById('eod-completion-display');
+            const eodFlags = document.getElementById('eod-flags-display');
+            if (eodDur) eodDur.textContent = calculateShiftDuration(appState.clockInTime, appState.clockOutTime);
+            if (eodComp) eodComp.textContent = `${pct}%`;
+            if (eodFlags) eodFlags.textContent = String(openFlags);
+
+            const archiveBadge = document.getElementById('badge-archive-count');
+            const archivePendingPill = document.getElementById('archive-pending-pill');
+            const archives = appState.archivedShifts || [];
+            const pendingReviews = archives.filter(a => a.reviewStatus !== 'approved').length;
+            if (archiveBadge) archiveBadge.textContent = `${archives.length} Archived`;
+            if (archivePendingPill) archivePendingPill.textContent = `${pendingReviews} Pending Review`;
+
+            const openIssuesCount = (appState.maintenanceIssues || []).filter(i => i.status === 'open').length;
+            const resolvedIssuesCount = (appState.maintenanceIssues || []).filter(i => i.status === 'resolved').length;
+            const badgeIssues = document.getElementById('badge-issues');
+            const maintOpenPill = document.getElementById('maint-open-count-pill');
+            const maintResolvedPill = document.getElementById('maint-resolved-count-pill');
+            if (badgeIssues) badgeIssues.textContent = `${openIssuesCount} Open`;
+            if (maintOpenPill) maintOpenPill.textContent = `${openIssuesCount} Open Issues`;
+            if (maintResolvedPill) maintResolvedPill.textContent = `${resolvedIssuesCount} Resolved`;
+
+            const summaryPill = document.getElementById('shift-summary-status-pill');
+            if (summaryPill) {
+                if ((appState.shiftSummary || '').trim()) {
+                    summaryPill.textContent = 'Notes Added';
+                    summaryPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-400';
+                } else {
+                    summaryPill.textContent = 'Optional';
+                    summaryPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700';
+                }
+            }
+        }
+
+        // ==========================================
+        // SHIFT ARCHIVE & FIELD BOSS SIGN-OFF
+        // ==========================================
+        function archiveCurrentShift() {
+            const rig = getSelectedVehicle();
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            const flaggedItems = [];
+            let doneTotal = 0, itemTotal = 0;
+
+            Object.keys(appState.checklists).forEach(cat => {
+                const items = (appState.checklists[cat] || []).filter(isItemVisibleForCurrentRole);
+                doneTotal += items.filter(i => i.checked).length;
+                itemTotal += items.length;
+                items.forEach(item => {
+                    if (item.flagNote && item.flagNote.trim()) {
+                        flaggedItems.push(`${item.text}: ${item.flagNote.trim()}`);
+                    }
+                });
+            });
+
+            if ((appState.shopNotes || '').trim()) {
+                syncShopNotesToMaintenanceQueue();
+            }
+
+            const entry = {
+                id: `shift-${Date.now()}`,
+                archivedAt: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                dateStr,
+                crew: appState.crew || 'Unassigned Crew',
+                roleSubmitted: getCurrentRoleObj().label,
+                client: appState.client || '',
+                project: appState.project || '',
+                task: appState.task || '',
+                rigLabel: rig.fullLabel,
+                fuel: appState.startingFuel,
+                clockIn: appState.clockInTime ? formatTime12(appState.clockInTime) : 'Not Logged',
+                clockOut: appState.clockOutTime ? formatTime12(appState.clockOutTime) : 'Not Logged',
+                duration: calculateShiftDuration(appState.clockInTime, appState.clockOutTime),
+                completionSummary: `${doneTotal}/${itemTotal} items`,
+                shiftSummary: (appState.shiftSummary || '').trim(),
+                shopNotes: (appState.shopNotes || '').trim(),
+                flaggedItems,
+                reviewStatus: 'pending',
+                reviewedBy: '',
+                reviewedAt: '',
+                reviewNotes: ''
+            };
+
+            appState.archivedShifts.unshift(entry);
+            saveState();
+            pushArchivedShiftToCloud(entry);
+            renderArchivedShiftsList();
+            showToast('Shift checklist archived for Field Boss review!', 'success');
+        }
+
+        function approveArchivedShift(shiftId) {
+            if (!getCurrentRoleObj().canReviewArchive) {
+                showToast('Switch role to Field Boss to approve archived shifts', 'warning');
+                return;
+            }
+            const entry = (appState.archivedShifts || []).find(a => a.id === shiftId);
+            if (!entry) return;
+            const noteInput = document.getElementById(`boss-note-${shiftId}`);
+            entry.reviewStatus = 'approved';
+            entry.reviewedBy = appState.crew || 'Field Boss';
+            entry.reviewedAt = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            entry.reviewNotes = noteInput ? noteInput.value.trim() : '';
+
+            saveState();
+            pushArchivedShiftToCloud(entry);
+            renderArchivedShiftsList();
+            showToast('Archived shift approved & signed off!', 'success');
+        }
+
+        function renderArchivedShiftsList() {
+            const container = document.getElementById('archived-shifts-list');
+            if (!container) return;
+            const list = appState.archivedShifts || [];
+            const canReview = getCurrentRoleObj().canReviewArchive;
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="p-6 rounded-xl border-2 border-dashed border-slate-300 text-center text-sm font-bold text-slate-500">
+                        No archived shifts yet. Click <strong>Archive Checklist</strong> above to save a permanent shift record.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            list.forEach(entry => {
+                const isApproved = entry.reviewStatus === 'approved';
+                const card = document.createElement('div');
+                card.className = `rounded-xl p-4 border-2 ${isApproved ? 'border-emerald-500 bg-emerald-50/40' : 'border-amber-400 bg-white'} shadow-sm space-y-2.5`;
+                const flagsHtml = entry.flaggedItems && entry.flaggedItems.length > 0
+                    ? `<div class="p-2.5 rounded-lg bg-amber-100 border border-amber-300 text-xs font-bold text-amber-950">⚠️ Flags: ${entry.flaggedItems.map(escapeHtml).join(' | ')}</div>`
+                    : '';
+
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-sm font-extrabold text-slate-900">${escapeHtml(entry.dateStr)} • ${escapeHtml(entry.crew)}</span>
+                            <span class="block text-xs font-mono text-slate-600">${escapeHtml(entry.rigLabel)} • ${escapeHtml(entry.completionSummary)} • ${escapeHtml(entry.duration)}</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-extrabold uppercase ${isApproved ? 'bg-emerald-600 text-white' : 'bg-amber-200 text-amber-950 border border-amber-400'}">
+                            ${isApproved ? 'Approved' : 'Pending Review'}
+                        </span>
+                    </div>
+                    ${entry.shiftSummary ? `<p class="text-xs sm:text-sm text-slate-800 bg-slate-100 p-2.5 rounded-lg font-medium whitespace-pre-wrap">${escapeHtml(entry.shiftSummary)}</p>` : ''}
+                    ${flagsHtml}
+                    ${isApproved ? `
+                        <div class="text-xs font-mono text-emerald-800 font-bold pt-1">
+                            ✓ Signed off by ${escapeHtml(entry.reviewedBy)} (${escapeHtml(entry.reviewedAt)})${entry.reviewNotes ? ` — "${escapeHtml(entry.reviewNotes)}"` : ''}
+                        </div>
+                    ` : (canReview ? `
+                        <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-200">
+                            <input type="text" id="boss-note-${escapeHtml(entry.id)}" placeholder="Optional Field Boss review note..."
+                                class="flex-1 min-h-[42px] px-3 rounded-lg border-2 border-slate-300 text-xs font-semibold focus:border-emerald-600 focus:outline-none">
+                            <button type="button" onclick="approveArchivedShift('${escapeHtml(entry.id)}')"
+                                class="min-h-[42px] px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-wider shadow transition">
+                                Approve & Sign Off
+                            </button>
+                        </div>
+                    ` : '')}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // MAINTENANCE MANAGER ISSUE QUEUE
+        // ==========================================
+        function setMaintenanceFilter(filter) {
+            maintenanceFilter = filter;
+            const openBtn = document.getElementById('btn-maint-filter-open');
+            const resBtn = document.getElementById('btn-maint-filter-resolved');
+            if (openBtn && resBtn) {
+                if (filter === 'open') {
+                    openBtn.className = 'min-h-[48px] rounded-xl font-extrabold text-sm bg-forest-900 text-white border-2 border-forest-950 shadow-sm transition';
+                    resBtn.className = 'min-h-[48px] rounded-xl font-extrabold text-sm bg-slate-200 text-slate-800 border-2 border-slate-300 hover:bg-slate-300 transition';
+                } else {
+                    resBtn.className = 'min-h-[48px] rounded-xl font-extrabold text-sm bg-forest-900 text-white border-2 border-forest-950 shadow-sm transition';
+                    openBtn.className = 'min-h-[48px] rounded-xl font-extrabold text-sm bg-slate-200 text-slate-800 border-2 border-slate-300 hover:bg-slate-300 transition';
+                }
+            }
+            renderMaintenanceQueue();
+        }
+
+        function resolveMaintenanceIssue(issueId) {
+            if (!getCurrentRoleObj().canResolveMaintenance) {
+                showToast('Switch role to Maint. Mgr to resolve issues', 'warning');
+                return;
+            }
+            const issue = (appState.maintenanceIssues || []).find(i => i.id === issueId);
+            if (!issue) return;
+            const noteInput = document.getElementById(`maint-resolve-note-${issueId}`);
+            issue.status = 'resolved';
+            issue.resolvedBy = appState.crew || 'Maintenance Manager';
+            issue.resolvedAt = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            issue.resolutionNote = noteInput ? noteInput.value.trim() : '';
+
+            saveState();
+            pushMaintenanceIssueToCloud(issue);
+            renderMaintenanceQueue();
+            showToast('Issue marked resolved!', 'success');
+        }
+
+        function renderMaintenanceQueue() {
+            const container = document.getElementById('maintenance-issues-list');
+            if (!container) return;
+            const canResolve = getCurrentRoleObj().canResolveMaintenance;
+            const filtered = (appState.maintenanceIssues || []).filter(i => i.status === maintenanceFilter);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="p-6 rounded-xl border-2 border-dashed border-slate-300 text-center text-sm font-bold text-slate-500">
+                        ${maintenanceFilter === 'open' ? 'No open maintenance issues! All flagged items are resolved.' : 'No resolved maintenance history yet.'}
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            filtered.forEach(issue => {
+                const isResolved = issue.status === 'resolved';
+                const card = document.createElement('div');
+                card.className = `rounded-xl p-4 border-2 ${isResolved ? 'border-emerald-400 bg-emerald-50/40' : 'border-amber-500 bg-white'} shadow-sm space-y-2`;
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-mono font-extrabold uppercase px-2 py-0.5 rounded bg-slate-900 text-emerald-300">${escapeHtml(issue.rigLabel || 'Fleet')}</span>
+                            <span class="ml-1.5 text-xs font-bold text-slate-600">${escapeHtml(issue.categoryLabel)} • ${escapeHtml(issue.dateStr)}</span>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase ${isResolved ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'}">
+                            ${isResolved ? 'Resolved' : 'Open'}
+                        </span>
+                    </div>
+                    <p class="text-sm font-extrabold text-slate-900">${escapeHtml(issue.itemText)}</p>
+                    <p class="text-xs sm:text-sm font-semibold text-amber-950 bg-amber-50 border border-amber-200 p-2.5 rounded-lg">${escapeHtml(issue.description)}</p>
+                    <span class="block text-[11px] font-mono text-slate-500">Reported by: ${escapeHtml(issue.reportedBy || 'Crew')}</span>
+                    ${isResolved ? `
+                        <div class="text-xs font-mono text-emerald-800 font-bold pt-1">
+                            ✓ Resolved by ${escapeHtml(issue.resolvedBy)} (${escapeHtml(issue.resolvedAt)})${issue.resolutionNote ? ` — "${escapeHtml(issue.resolutionNote)}"` : ''}
+                        </div>
+                    ` : (canResolve ? `
+                        <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-200">
+                            <input type="text" id="maint-resolve-note-${escapeHtml(issue.id)}" placeholder="Repair / resolution note (e.g., Replaced filter & torqued)..."
+                                class="flex-1 min-h-[42px] px-3 rounded-lg border-2 border-slate-300 text-xs font-semibold focus:border-emerald-600 focus:outline-none">
+                            <button type="button" onclick="resolveMaintenanceIssue('${escapeHtml(issue.id)}')"
+                                class="min-h-[42px] px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-wider shadow transition">
+                                Mark Resolved
+                            </button>
+                        </div>
+                    ` : '')}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // ==========================================
         // REPORT GENERATION & CLIPBOARD EXPORT
         // ==========================================
         function buildReportText() {
@@ -2949,17 +3454,21 @@ Generating report...
             let checklistLines = [];
             let flaggedLines = [];
 
+            const vehSched = isVehicleInspectionDue(rig.id);
             Object.keys(appState.checklists).forEach(cat => {
-            const totalTasks = morningTotal + eodTotal + 2;
-            const completedTasks = morningDone + eodDone + (appState.clockInTime ? 1 : 0) + (appState.clockOutTime ? 1 : 0);
-            const pct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+                const items = (appState.checklists[cat] || []).filter(isItemVisibleForCurrentRole);
+                const done = items.filter(i => i.checked).length;
+                if (cat === 'vehicle' && !vehSched.due && done === 0) {
+                    checklistLines.push(`✅ ${catLabels[cat]}: Not Due (${vehSched.reason})`);
+                } else {
+                    const statusIcon = items.length > 0 && done === items.length ? '✅' : '⚠️';
+                    checklistLines.push(`${statusIcon} ${catLabels[cat]}: ${done}/${items.length}`);
+                }
 
-            // Update Vehicle Counter Pill when weekly inspection is already up to date
-            const vehStatus = isVehicleInspectionDue(appState.vehicleId);
-            const vehCounter = document.getElementById('count-vehicle');
-            if (vehCounter && !vehStatus.due && !forceVehicleInspection) {
-                vehCounter.textContent = 'Up to Date';
-            }
+                items.forEach(item => {
+                    if (item.flagNote && item.flagNote.trim()) {
+                        flaggedLines.push(`- [${catLabels[cat]}] ${item.text}: ${item.flagNote.trim()}`);
+                    }
                 });
             });
 
@@ -3016,43 +3525,6 @@ Generating report...
             tempArea.select();
             tempArea.setSelectionRange(0, 99999);
 
-            try {
-                document.execCommand('copy');
-                showToast('Daily Shift Report copied to clipboard!', 'success');
-            } catch (err) {
-                showToast('Unable to copy automatically. Please select text manually.', 'warning');
-            }
-            const catLabels = {
-                ppe: 'PPE Check',
-                equipment: 'Field Gear & Tools',
-                vehicle: `Vehicle Pre-Trip (${rig.nickname})`,
-                cleanup: 'Site Clean-Up & Biosecurity',
-                refuel: `Refueling & Fluids (${rig.nickname})`,
-                maintenance: 'Equipment Org & Maint'
-            };
-
-            let checklistLines = [];
-            let flaggedLines = [];
-
-            const vehSched = isVehicleInspectionDue(rig.id);
-            Object.keys(appState.checklists).forEach(cat => {
-                const items = (appState.checklists[cat] || []).filter(isItemVisibleForCurrentRole);
-                const done = items.filter(i => i.checked).length;
-                if (cat === 'vehicle' && !vehSched.due && done === 0) {
-                    checklistLines.push(`✅ ${catLabels[cat]}: Not Due (${vehSched.reason})`);
-                } else {
-                    const statusIcon = items.length > 0 && done === items.length ? '✅' : '⚠️';
-                    checklistLines.push(`${statusIcon} ${catLabels[cat]}: ${done}/${items.length}`);
-                }
-
-                items.forEach(item => {
-                    if (item.flagNote && item.flagNote.trim()) {
-                        flaggedLines.push(`- [${catLabels[cat]}] ${item.text}: ${item.flagNote.trim()}`);
-                    }
-                });
-            });
-
-            let report = `🌿 ECOLOGICAL SERVICES FIELD OPS\n`;
             try {
                 document.execCommand('copy');
                 showToast('Daily Shift Report copied to clipboard!', 'success');
