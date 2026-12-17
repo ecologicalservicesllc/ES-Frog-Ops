@@ -6,6 +6,8 @@
     <title>Ecological Services Field Ops</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS Client v2 for real-time cloud syncing -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Google Fonts: Inter & JetBrains Mono for rugged field legibility -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -120,6 +122,125 @@
                     Save Flag
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Supabase Cloud Sync Setup Modal -->
+    <div id="cloud-sync-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border-2 border-emerald-500 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5 text-forest-900">
+                    <svg class="w-7 h-7 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+                    </svg>
+                    <h3 class="text-lg font-extrabold text-slate-900">Supabase Cloud Sync</h3>
+                </div>
+                <button onclick="closeCloudSyncModal()" class="p-2 text-slate-500 hover:text-slate-800">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-600 font-medium mb-4 leading-relaxed">
+                Connect your free <strong>Supabase</strong> project to sync <strong>Crew Names</strong>, <strong>Archived Checklists</strong>, <strong>Field Boss Sign-Offs</strong>, and the <strong>Maintenance Issue Queue</strong> across all crew phones in real time.
+            </p>
+
+            <div class="space-y-3 mb-4">
+                <div>
+                    <label for="supabase-url-input" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Supabase Project URL</label>
+                    <input type="url" id="supabase-url-input" placeholder="https://xxxxxxxxxxxx.supabase.co"
+                        class="w-full min-h-[46px] px-3 rounded-xl border-2 border-slate-300 text-sm font-mono text-slate-900 focus:border-emerald-600 focus:outline-none">
+                </div>
+                <div>
+                    <label for="supabase-key-input" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Supabase Anon (Public) Key</label>
+                    <input type="password" id="supabase-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        class="w-full min-h-[46px] px-3 rounded-xl border-2 border-slate-300 text-sm font-mono text-slate-900 focus:border-emerald-600 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 mb-4">
+                <button type="button" onclick="saveSupabaseConfig()"
+                    class="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow transition">
+                    Save & Connect
+                </button>
+                <button type="button" onclick="syncFromSupabase(true)"
+                    class="min-h-[48px] px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow transition">
+                    Sync Now
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-slate-200 mb-3">
+                <span id="modal-sync-status" class="text-xs font-mono font-bold text-slate-600">Status: Local Only</span>
+                <button type="button" onclick="disconnectSupabase()" class="text-xs font-bold text-red-600 hover:text-red-800 underline">
+                    Disconnect
+                </button>
+            </div>
+
+            <details class="bg-slate-900 text-slate-100 rounded-xl p-3 text-xs border border-slate-700">
+                <summary class="font-extrabold text-emerald-300 cursor-pointer select-none">View One-Time SQL Setup (Paste into Supabase SQL Editor)</summary>
+                <pre class="mt-2 font-mono text-[10px] leading-relaxed whitespace-pre-wrap text-slate-200 select-all">create table if not exists public.crew_roster (
+  name text primary key,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.archived_shifts (
+  id text primary key,
+  archived_at text,
+  date_str text,
+  crew text,
+  role_submitted text,
+  client text,
+  project text,
+  task text,
+  rig_label text,
+  fuel text,
+  clock_in text,
+  clock_out text,
+  duration text,
+  completion_summary text,
+  shift_summary text,
+  shop_notes text,
+  flagged_items jsonb default '[]'::jsonb,
+  review_status text default 'pending',
+  reviewed_by text default '',
+  reviewed_at text default '',
+  review_notes text default '',
+  created_at timestamptz default now()
+);
+
+create table if not exists public.maintenance_issues (
+  id text primary key,
+  created_at timestamptz default now(),
+  date_str text,
+  rig_id text,
+  rig_label text,
+  category_label text,
+  item_id text,
+  item_text text,
+  description text,
+  reported_by text,
+  status text default 'open',
+  resolved_at text default '',
+  resolved_by text default '',
+  resolution_note text default ''
+);
+
+alter table public.crew_roster enable row level security;
+alter table public.archived_shifts enable row level security;
+alter table public.maintenance_issues enable row level security;
+
+drop policy if exists "Allow public access" on public.crew_roster;
+drop policy if exists "Allow public access" on public.archived_shifts;
+drop policy if exists "Allow public access" on public.maintenance_issues;
+
+create policy "Allow public access" on public.crew_roster for all to anon, authenticated using (true) with check (true);
+create policy "Allow public access" on public.archived_shifts for all to anon, authenticated using (true) with check (true);
+create policy "Allow public access" on public.maintenance_issues for all to anon, authenticated using (true) with check (true);
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.crew_roster to anon, authenticated;
+grant select, insert, update, delete on public.archived_shifts to anon, authenticated;
+grant select, insert, update, delete on public.maintenance_issues to anon, authenticated;</pre>
+            </details>
         </div>
     </div>
 
@@ -276,9 +397,16 @@
             </div>
 
             <!-- Live Date & Time Bar -->
-            <div class="flex items-center justify-between text-xs sm:text-sm font-mono text-emerald-100 bg-forest-950/60 px-3 py-2 rounded-lg mb-3 border border-forest-800">
-                <span id="live-date-display">Loading Date...</span>
-                <span id="live-clock-display" class="font-bold text-white">--:-- --</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-mono text-emerald-100 bg-forest-950/60 px-3 py-2 rounded-lg mb-3 border border-forest-800">
+                <div class="flex items-center gap-3">
+                    <span id="live-date-display">Loading Date...</span>
+                    <span id="live-clock-display" class="font-bold text-white">--:-- --</span>
+                </div>
+                <button type="button" onclick="openCloudSyncModal()" id="cloud-sync-header-btn"
+                    class="px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 flex items-center gap-1.5 transition">
+                    <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="cloud-sync-label">Local Only • Sync</span>
+                </button>
             </div>
 
             <!-- Role & Permissions Switcher -->
@@ -1021,6 +1149,14 @@ Generating report...
         const STORAGE_KEY = 'fieldops_eco_restoration_v4';
         const LOGO_STORAGE_KEY = 'fieldops_eco_custom_logo_v1';
         const CREW_ROSTER_STORAGE_KEY = 'fieldops_eco_crew_roster_v1';
+        const SUPABASE_CONFIG_KEY = 'fieldops_eco_supabase_config_v1';
+
+        // Supabase Cloud Sync Client (optional: configured via UI modal or defaults below)
+        const DEFAULT_SUPABASE_URL = 'https://zwocuypbtqaluwlhlibp.supabase.co';
+        const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_mMzEv_TfZTUisM01osDjug_DMf7mhGk';
+        let supabaseClient = null;
+        let supabaseChannel = null;
+        let isCloudConnected = false;
 
         // Role Definitions & Permissions
         const ROLES = {
@@ -1306,6 +1442,301 @@ Generating report...
             startLiveClock();
             bindInputs();
             renderAll();
+            initSupabaseFromConfig();
+        }
+
+        // ==========================================
+        // SUPABASE CLOUD SYNC INTEGRATION
+        // ==========================================
+        function normalizeSupabaseUrl(rawUrl) {
+            const trimmed = (rawUrl || '').trim();
+            if (!trimmed) return '';
+            try {
+                const parsed = new URL(trimmed);
+                return parsed.origin;
+            } catch (err) {
+                return trimmed.replace(/\/rest\/v1\/?.*$/i, '').replace(/\/+$/, '');
+            }
+        }
+
+        function getSavedSupabaseConfig() {
+            try {
+                const raw = localStorage.getItem(SUPABASE_CONFIG_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const url = normalizeSupabaseUrl(parsed.url || DEFAULT_SUPABASE_URL);
+                    const anonKey = (parsed.anonKey || DEFAULT_SUPABASE_ANON_KEY || '').trim();
+                    return { url, anonKey };
+                }
+            } catch (err) {
+                console.error('Error reading Supabase config:', err);
+            }
+            return {
+                url: normalizeSupabaseUrl(DEFAULT_SUPABASE_URL),
+                anonKey: (DEFAULT_SUPABASE_ANON_KEY || '').trim()
+            };
+        }
+
+        function updateSyncStatusUI(state, labelText) {
+            const dot = document.getElementById('cloud-sync-dot');
+            const label = document.getElementById('cloud-sync-label');
+            const btn = document.getElementById('cloud-sync-header-btn');
+            const modalStatus = document.getElementById('modal-sync-status');
+
+            if (label) label.textContent = labelText || 'Local Only • Sync';
+            if (modalStatus) modalStatus.textContent = `Status: ${labelText || 'Local Only'}`;
+
+            if (dot && btn) {
+                if (state === 'connected') {
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    btn.className = 'px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold uppercase tracking-wider bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 border border-emerald-500 flex items-center gap-1.5 transition';
+                } else if (state === 'syncing') {
+                    dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                    btn.className = 'px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500 flex items-center gap-1.5 transition';
+                } else if (state === 'error') {
+                    dot.className = 'w-2 h-2 rounded-full bg-red-500';
+                    btn.className = 'px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold uppercase tracking-wider bg-red-950/90 hover:bg-red-900 text-red-200 border border-red-500 flex items-center gap-1.5 transition';
+                } else {
+                    dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                    btn.className = 'px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 flex items-center gap-1.5 transition';
+                }
+            }
+        }
+
+        function initSupabaseFromConfig() {
+            const cfg = getSavedSupabaseConfig();
+            if (!cfg.url || !cfg.anonKey || typeof window.supabase === 'undefined') {
+                isCloudConnected = false;
+                updateSyncStatusUI('offline', 'Local Only • Sync');
+                return;
+            }
+            try {
+                supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+                isCloudConnected = true;
+                updateSyncStatusUI('syncing', 'Connecting...');
+                syncFromSupabase(false);
+                subscribeToSupabaseRealtime();
+            } catch (err) {
+                console.error('Supabase init error:', err);
+                isCloudConnected = false;
+                updateSyncStatusUI('error', 'Sync Error');
+            }
+        }
+
+        function subscribeToSupabaseRealtime() {
+            if (!supabaseClient) return;
+            try {
+                if (supabaseChannel) {
+                    supabaseClient.removeChannel(supabaseChannel);
+                }
+                supabaseChannel = supabaseClient
+                    .channel('fieldops-realtime')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'crew_roster' }, () => syncFromSupabase(false))
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'archived_shifts' }, () => syncFromSupabase(false))
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'maintenance_issues' }, () => syncFromSupabase(false))
+                    .subscribe();
+            } catch (err) {
+                console.warn('Supabase Realtime WebSocket unavailable in this preview environment; standard HTTPS syncing remains active.');
+                supabaseChannel = null;
+            }
+        }
+
+        function closeCloudSyncModal() {
+            const modal = document.getElementById('cloud-sync-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function saveSupabaseConfig() {
+            const rawUrl = (document.getElementById('supabase-url-input')?.value || '').trim();
+            const url = normalizeSupabaseUrl(rawUrl);
+            const anonKey = (document.getElementById('supabase-key-input')?.value || '').trim();
+            if (!url || !anonKey) {
+                showToast('Please enter both Supabase URL and Anon Key', 'warning');
+                return;
+            }
+            try {
+                localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url, anonKey }));
+                const urlInp = document.getElementById('supabase-url-input');
+                if (urlInp) urlInp.value = url;
+                initSupabaseFromConfig();
+                showToast('Supabase config saved — syncing data...', 'success');
+            } catch (err) {
+                showToast('Could not save Supabase config', 'warning');
+            }
+        }
+
+        function disconnectSupabase() {
+            localStorage.removeItem(SUPABASE_CONFIG_KEY);
+            if (supabaseClient && supabaseChannel) {
+                supabaseClient.removeChannel(supabaseChannel);
+            }
+            supabaseClient = null;
+            supabaseChannel = null;
+            isCloudConnected = false;
+            updateSyncStatusUI('offline', 'Local Only • Sync');
+            showToast('Disconnected from Supabase (using local storage)', 'info');
+        }
+
+        async function syncFromSupabase(showNotification = false) {
+            if (!supabaseClient) {
+                if (showNotification) showToast('Connect Supabase URL & Key first', 'warning');
+                return;
+            }
+            updateSyncStatusUI('syncing', 'Syncing...');
+            try {
+                const [rosterRes, archiveRes, issuesRes] = await Promise.all([
+                    supabaseClient.from('crew_roster').select('name'),
+                    supabaseClient.from('archived_shifts').select('*').order('created_at', { ascending: false }).limit(50),
+                    supabaseClient.from('maintenance_issues').select('*').order('created_at', { ascending: false }).limit(100)
+                ]);
+
+                if (rosterRes.error) throw rosterRes.error;
+                if (archiveRes.error) throw archiveRes.error;
+                if (issuesRes.error) throw issuesRes.error;
+
+                if (Array.isArray(rosterRes.data) && rosterRes.data.length > 0) {
+                    const cloudNames = rosterRes.data.map(r => r.name).filter(Boolean);
+                    appState.savedCrewList = Array.from(new Set([...appState.savedCrewList, ...cloudNames]))
+                        .sort((a, b) => a.localeCompare(b));
+                }
+
+                if (Array.isArray(archiveRes.data)) {
+                    const cloudArchives = archiveRes.data.map(row => ({
+                        id: row.id,
+                        archivedAt: row.archived_at || '',
+                        dateStr: row.date_str || '',
+                        crew: row.crew || 'Unassigned Crew',
+                        roleSubmitted: row.role_submitted || 'Field Crew',
+                        client: row.client || '',
+                        project: row.project || '',
+                        task: row.task || '',
+                        rigLabel: row.rig_label || '',
+                        fuel: row.fuel || '',
+                        clockIn: row.clock_in || '',
+                        clockOut: row.clock_out || '',
+                        duration: row.duration || '',
+                        completionSummary: row.completion_summary || '',
+                        shiftSummary: row.shift_summary || '',
+                        shopNotes: row.shop_notes || '',
+                        flaggedItems: Array.isArray(row.flagged_items) ? row.flagged_items : [],
+                        reviewStatus: row.review_status || 'pending',
+                        reviewedBy: row.reviewed_by || '',
+                        reviewedAt: row.reviewed_at || '',
+                        reviewNotes: row.review_notes || ''
+                    }));
+                    appState.archivedShifts = cloudArchives;
+                }
+
+                if (Array.isArray(issuesRes.data)) {
+                    const cloudIssues = issuesRes.data.map(row => ({
+                        id: row.id,
+                        createdAt: row.created_at || '',
+                        dateStr: row.date_str || '',
+                        rigId: row.rig_id || '',
+                        rigLabel: row.rig_label || '',
+                        categoryLabel: row.category_label || '',
+                        itemId: row.item_id || '',
+                        itemText: row.item_text || '',
+                        description: row.description || '',
+                        reportedBy: row.reported_by || '',
+                        status: row.status || 'open',
+                        resolvedAt: row.resolved_at || '',
+                        resolvedBy: row.resolved_by || '',
+                        resolutionNote: row.resolution_note || ''
+                    }));
+                    appState.maintenanceIssues = cloudIssues;
+                }
+
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                localStorage.setItem(CREW_ROSTER_STORAGE_KEY, JSON.stringify(appState.savedCrewList));
+                renderCrewDropdown();
+                updateDashboardMetrics();
+                if (appState.activeTab === 'report') renderArchivedShiftsList();
+                if (appState.activeTab === 'maintenance_queue') renderMaintenanceQueue();
+
+                updateSyncStatusUI('connected', 'Cloud Synced');
+                if (showNotification) showToast('Synced with Supabase!', 'success');
+            } catch (err) {
+                console.error('Supabase sync error:', err);
+                updateSyncStatusUI('error', 'Sync Error');
+                if (showNotification) showToast('Sync failed — check URL, Key & SQL tables', 'warning');
+            }
+        }
+
+        async function pushCrewNameToCloud(name) {
+            if (!supabaseClient || !name) return;
+            try {
+                await supabaseClient.from('crew_roster').upsert({ name }, { onConflict: 'name' });
+            } catch (e) { console.error('Cloud crew upsert failed:', e); }
+        }
+
+        async function deleteCrewNameFromCloud(name) {
+            if (!supabaseClient || !name) return;
+            try {
+                await supabaseClient.from('crew_roster').delete().eq('name', name);
+            } catch (e) { console.error('Cloud crew delete failed:', e); }
+        }
+
+        async function pushMaintenanceIssueToCloud(issue) {
+            if (!supabaseClient || !issue) return;
+            try {
+                await supabaseClient.from('maintenance_issues').upsert({
+                    id: issue.id,
+                    date_str: issue.dateStr,
+                    rig_id: issue.rigId,
+                    rig_label: issue.rigLabel,
+                    category_label: issue.categoryLabel,
+                    item_id: issue.itemId,
+                    item_text: issue.itemText,
+                    description: issue.description,
+                    reported_by: issue.reportedBy,
+                    status: issue.status,
+                    resolved_at: issue.resolvedAt || '',
+                    resolved_by: issue.resolvedBy || '',
+                    resolution_note: issue.resolutionNote || ''
+                }, { onConflict: 'id' });
+                updateSyncStatusUI('connected', 'Cloud Synced');
+            } catch (e) { console.error('Cloud issue upsert failed:', e); }
+        }
+
+        async function deleteMaintenanceIssueFromCloud(issueId) {
+            if (!supabaseClient || !issueId) return;
+            try {
+                await supabaseClient.from('maintenance_issues').delete().eq('id', issueId);
+            } catch (e) { console.error('Cloud issue delete failed:', e); }
+        }
+
+        async function pushArchivedShiftToCloud(entry) {
+            if (!supabaseClient || !entry) return;
+            try {
+                await supabaseClient.from('archived_shifts').upsert({
+                    id: entry.id,
+                    archived_at: entry.archivedAt,
+                    date_str: entry.dateStr,
+                    crew: entry.crew,
+                    role_submitted: entry.roleSubmitted,
+                    client: entry.client,
+                    project: entry.project,
+                    task: entry.task,
+                    rig_label: entry.rigLabel,
+                    fuel: entry.fuel,
+                    clock_in: entry.clockIn,
+                    clock_out: entry.clockOut,
+                    duration: entry.duration,
+                    completion_summary: entry.completionSummary,
+                    shift_summary: entry.shiftSummary,
+                    shop_notes: entry.shopNotes,
+                    flagged_items: entry.flaggedItems || [],
+                    review_status: entry.reviewStatus,
+                    reviewed_by: entry.reviewedBy || '',
+                    reviewed_at: entry.reviewedAt || '',
+                    review_notes: entry.reviewNotes || ''
+                }, { onConflict: 'id' });
+                updateSyncStatusUI('connected', 'Cloud Synced');
+            } catch (e) { console.error('Cloud archive upsert failed:', e); }
         }
 
         function loadSavedLogo() {
@@ -1611,6 +2042,7 @@ Generating report...
             saveState();
             renderCrewDropdown();
             toggleAddCrewForm(false);
+            pushCrewNameToCloud(appState.crew);
             showToast(`Saved "${appState.crew}" to crew dropdown!`, 'success');
         }
 
@@ -1626,6 +2058,7 @@ Generating report...
                     appState.crew = '';
                     saveState();
                     renderCrewDropdown();
+                    deleteCrewNameFromCloud(currentName);
                     showToast(`Removed "${currentName}" from saved list`, 'info');
                 }
             );
@@ -2449,7 +2882,9 @@ Generating report...
 
             if (!note) {
                 if (existingOpenIdx !== -1) {
+                    const removedId = appState.maintenanceIssues[existingOpenIdx].id;
                     appState.maintenanceIssues.splice(existingOpenIdx, 1);
+                    deleteMaintenanceIssueFromCloud(removedId);
                 }
                 return;
             }
@@ -2476,6 +2911,7 @@ Generating report...
             } else {
                 appState.maintenanceIssues.unshift(issuePayload);
             }
+            pushMaintenanceIssueToCloud(issuePayload);
         }
 
         function syncShopNotesToMaintenanceQueue() {
@@ -2511,6 +2947,7 @@ Generating report...
             } else {
                 appState.maintenanceIssues.unshift(payload);
             }
+            pushMaintenanceIssueToCloud(payload);
             saveState();
         }
 
@@ -2636,6 +3073,7 @@ Generating report...
             saveState();
             Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
             renderMaintenanceQueue();
+            pushMaintenanceIssueToCloud(issue);
             showToast('Maintenance issue marked as resolved!', 'success');
         }
 
@@ -2696,6 +3134,7 @@ Generating report...
             appState.archivedShifts.unshift(archiveEntry);
             saveState();
             renderArchivedShiftsList();
+            pushArchivedShiftToCloud(archiveEntry);
             showToast('Shift checklist archived for Field Boss review!', 'success');
         }
 
@@ -2804,6 +3243,7 @@ Generating report...
 
             saveState();
             renderArchivedShiftsList();
+            pushArchivedShiftToCloud(entry);
             showToast('Archived checklist signed off by Field Boss!', 'success');
         }
 
