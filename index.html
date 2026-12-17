@@ -1,0 +1,3151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ecological Services Field Ops</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono for rugged field legibility -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        forest: {
+                            950: '#0D261C',
+                            900: '#1B4332',
+                            800: '#2D6A4F',
+                            700: '#40916C',
+                            100: '#D8F3DC',
+                        },
+                        safety: {
+                            amber: '#D97706',
+                            orange: '#EA580C',
+                            light: '#FEF3C7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* High-contrast outdoor optimizations & custom scrollbars */
+        body {
+            background-color: #E2E8F0; /* Slate 200 for high contrast against crisp cards */
+            color: #0F172A;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom large rugged checkbox transition */
+        .check-card {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .check-card:active {
+            transform: scale(0.99);
+        }
+
+        /* Hide scrollbars on horizontal pill containers while keeping scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24">
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 w-11/12 max-w-md pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+        <div id="toast-box" class="bg-slate-900 text-white px-4 py-3.5 rounded-xl shadow-2xl border-2 border-slate-700 flex items-center gap-3 font-semibold text-sm">
+            <span id="toast-icon" class="text-emerald-400"></span>
+            <span id="toast-message">Action completed</span>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (Replaces confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-slate-300">
+            <div class="flex items-center gap-3 text-safety-orange mb-3">
+                <svg class="w-8 h-8 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <h3 id="modal-title" class="text-xl font-extrabold text-slate-900">Confirm Action</h3>
+            </div>
+            <p id="modal-desc" class="text-slate-700 font-medium text-base mb-6 leading-relaxed">Are you sure you want to proceed?</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="modal-cancel-btn" class="min-h-[52px] px-4 py-3 rounded-xl font-bold text-slate-700 bg-slate-200 hover:bg-slate-300 active:bg-slate-400 transition">
+                    Cancel
+                </button>
+                <button id="modal-confirm-btn" class="min-h-[52px] px-4 py-3 rounded-xl font-bold text-white bg-safety-orange hover:bg-orange-700 active:bg-orange-800 shadow-md transition">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flag Issue Modal -->
+    <div id="flag-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-amber-500">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2 text-amber-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/>
+                    </svg>
+                    <h3 class="text-lg font-extrabold text-slate-900">Flag Item Issue</h3>
+                </div>
+                <button onclick="closeFlagModal()" class="p-2 text-slate-500 hover:text-slate-800">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p id="flag-item-label" class="text-sm font-bold text-slate-700 bg-slate-100 p-3 rounded-lg mb-3 border border-slate-200"></p>
+            <label for="flag-note-input" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Describe Defect / Missing Gear:</label>
+            <textarea id="flag-note-input" rows="3" placeholder="e.g., Crack in hard hat suspension, missing 1 pair chaps, low coolant..." class="w-full rounded-xl border-2 border-slate-300 p-3 text-base font-medium text-slate-900 focus:border-amber-600 focus:outline-none mb-4"></textarea>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="clearFlagNote()" class="min-h-[50px] px-4 py-2.5 rounded-xl font-bold text-slate-700 bg-slate-200 hover:bg-slate-300 transition">
+                    Clear Flag
+                </button>
+                <button onclick="saveFlagNote()" class="min-h-[50px] px-4 py-2.5 rounded-xl font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-md transition">
+                    Save Flag
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP HEADER & SHIFT CONTEXT -->
+    <header class="bg-forest-900 text-white shadow-lg border-b-4 border-forest-950">
+        <div class="max-w-3xl mx-auto px-4 pt-4 pb-5">
+            <!-- Top Row: Brand & Status Badge -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-3">
+                    <!-- Custom Company Logo Emblem (Ecological Services) -->
+                    <div class="relative group shrink-0">
+                        <label for="logo-upload-input" title="Click to upload custom logo image" class="cursor-pointer block">
+                            <div id="brand-logo-wrapper" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white p-0.5 shadow-lg border-2 border-emerald-400 flex items-center justify-center overflow-hidden transition transform group-hover:scale-105">
+                                <!-- Crisp Vector Recreation of Frog Emblem Logo -->
+                                <svg id="default-company-svg" viewBox="0 0 200 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <filter id="frog-shadow" x="-10%" y="-10%" width="125%" height="125%">
+                                            <feDropShadow dx="2" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.25"/>
+                                        </filter>
+                                    </defs>
+                                    <!-- White Circular Background & Outer Ring -->
+                                    <circle cx="100" cy="100" r="96" fill="#FFFFFF" stroke="#0F172A" stroke-width="3.5"/>
+                                    
+                                    <!-- Inner Broken Circular Ring -->
+                                    <path d="M 42 74 A 63 63 0 0 1 158 74" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+                                    <path d="M 42 126 A 63 63 0 0 0 158 126" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+
+                                    <!-- 12 o'clock: Cattails & Marsh Grass -->
+                                    <g transform="translate(100, 21)" fill="#0F172A" stroke="#0F172A" stroke-linecap="round">
+                                        <path d="M -8 14 Q -10 4 -12 -2 M -4 14 Q -5 2 -4 -8 M 0 14 L 0 -10 M 4 14 Q 6 2 8 -6 M 8 14 Q 11 5 13 0" fill="none" stroke-width="1.3"/>
+                                        <rect x="-5.5" y="-5" width="2.6" height="7" rx="1.3"/>
+                                        <rect x="-1.3" y="-9" width="2.6" height="7.5" rx="1.3"/>
+                                        <rect x="3.5" y="-4" width="2.6" height="6.5" rx="1.3"/>
+                                    </g>
+
+                                    <!-- 1:30: Chainsaw -->
+                                    <g transform="translate(148, 43) rotate(40)" fill="#0F172A">
+                                        <!-- Guide Bar -->
+                                        <rect x="-24" y="-3" width="22" height="5.5" rx="2.75"/>
+                                        <!-- Motor Housing & Handle -->
+                                        <rect x="-4" y="-6" width="16" height="12" rx="2.5"/>
+                                        <path d="M -2 -6 L 2 -11 L 8 -11 L 9 -6" fill="none" stroke="#0F172A" stroke-width="2"/>
+                                        <path d="M 12 -4 L 16 -4 L 16 5 L 12 5" fill="none" stroke="#0F172A" stroke-width="2"/>
+                                    </g>
+
+                                    <!-- 3 o'clock: Prescribed Fire Flame -->
+                                    <g transform="translate(174, 98)" fill="#0F172A">
+                                        <path d="M -4 18 C -14 10, -14 -2, -6 -10 C -8 -2, -4 2, -2 -4 C 0 -12, -4 -18, -6 -22 C 4 -16, 8 -6, 4 4 C 8 0, 10 -6, 8 -12 C 16 -4, 16 10, 4 18 C 8 12, 8 6, 3 2 C 4 8, 1 14, -4 18 Z"/>
+                                    </g>
+
+                                    <!-- 4:30: Drip Torch -->
+                                    <g transform="translate(150, 155) rotate(-42)" fill="#0F172A">
+                                        <!-- Canister & Handle -->
+                                        <rect x="2" y="-7" width="16" height="11" rx="2"/>
+                                        <path d="M 4 -7 L 4 -11 L 16 -11 L 16 -7" fill="none" stroke="#0F172A" stroke-width="2"/>
+                                        <!-- Spout & Loop -->
+                                        <line x1="-14" y1="-1.5" x2="2" y2="-1.5" stroke="#0F172A" stroke-width="2.2"/>
+                                        <circle cx="-7" cy="2" r="2.8" fill="none" stroke="#0F172A" stroke-width="1.6"/>
+                                        <!-- Flame at Tip -->
+                                        <path d="M -15 -2 C -20 -6, -23 -2, -20 3 C -18 5, -15 3, -15 -2 Z"/>
+                                    </g>
+
+                                    <!-- 6 o'clock: Water Droplet -->
+                                    <g transform="translate(100, 181)" fill="#0F172A">
+                                        <path d="M 0 -11 C 0 -11, -7.5 -1, -7.5 4.5 A 7.5 7.5 0 0 0 7.5 4.5 C 7.5 -1, 0 -11, 0 -11 Z"/>
+                                        <path d="M 2 8 A 4 4 0 0 0 4.5 3.5" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+                                    </g>
+
+                                    <!-- 7:30: Loppers -->
+                                    <g transform="translate(47, 158) rotate(-38)" stroke="#0F172A" stroke-linecap="round">
+                                        <line x1="-2" y1="-4" x2="-2" y2="20" stroke-width="2.4"/>
+                                        <line x1="2" y1="-4" x2="3.5" y2="20" stroke-width="2.4"/>
+                                        <path d="M -2 -4 Q -4 -12 1 -15 Q 2 -9 0 -4 Z" fill="#0F172A" stroke="none"/>
+                                        <path d="M 2 -4 Q 4 -10 1 -13 L 0 -4 Z" fill="#0F172A" stroke="none"/>
+                                    </g>
+
+                                    <!-- 9 o'clock: Conifer / Douglas Fir Tree -->
+                                    <g transform="translate(24, 100)" fill="#0F172A" stroke="#0F172A" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="0" y1="-26" x2="0" y2="26" stroke-width="2.2"/>
+                                        <path d="M 0 -25 L -5 -18 L 5 -18 Z"/>
+                                        <path d="M 0 -19 L -8 -11 L 8 -11 Z"/>
+                                        <path d="M 0 -12 L -11 -3 L 11 -3 Z"/>
+                                        <path d="M 0 -4 L -13 5 L 13 5 Z"/>
+                                        <path d="M 0 4 L -14 14 L 14 14 Z"/>
+                                        <path d="M 0 12 L -12 20 L 12 20 Z"/>
+                                    </g>
+
+                                    <!-- 10:30: Shovel -->
+                                    <g transform="translate(50, 44) rotate(45)" fill="#0F172A">
+                                        <!-- D-Grip & Shaft -->
+                                        <path d="M -3.5 -22 L 3.5 -22 L 3.5 -17 L -3.5 -17 Z M -2 -20.5 L 2 -20.5 L 2 -18.5 L -2 -18.5 Z" fill-rule="evenodd"/>
+                                        <rect x="-1.4" y="-17" width="2.8" height="20"/>
+                                        <!-- Spade Blade -->
+                                        <path d="M -7 3 L 7 3 L 7 13 Q 7 21 0 23 Q -7 21 -7 13 Z"/>
+                                        <path d="M -3 3 L 3 3 L 3 9 L -3 9 Z" fill="#FFFFFF"/>
+                                    </g>
+
+                                    <!-- Center Detailed Frog Illustration -->
+                                    <g filter="url(#frog-shadow)">
+                                        <!-- Head & Jaw Silhouette -->
+                                        <path d="M 52 90 Q 62 82 74 78 Q 84 62 104 71 Q 114 55 132 56 Q 146 58 147 75 Q 156 86 151 98 Q 150 107 138 112 L 132 146 L 62 138 Q 48 116 52 90 Z" fill="#FFFFFF"/>
+                                        
+                                        <!-- Brow, Snout & Mouth Linework -->
+                                        <path d="M 52 90 Q 62 82 74 78" fill="none" stroke="#0F172A" stroke-width="3.2" stroke-linecap="round"/>
+                                        <path d="M 103 71 Q 124 70 144 82 Q 155 91 149 101" fill="none" stroke="#0F172A" stroke-width="3" stroke-linecap="round"/>
+                                        
+                                        <!-- Upper & Lower Lip / Mouth Contour -->
+                                        <path d="M 74 114 Q 112 104 146 98 Q 151 103 144 109 Q 112 117 72 124 Q 65 120 74 114 Z" fill="#0F172A"/>
+                                        <path d="M 76 116 Q 112 107 144 101 Q 146 104 142 106 Q 112 113 76 119 Z" fill="#FFFFFF"/>
+
+                                        <!-- Far Right Eye Ridge -->
+                                        <path d="M 113 69 Q 121 53 137 56 Q 149 59 147 77 Q 145 82 141 80" fill="none" stroke="#0F172A" stroke-width="3.2" stroke-linecap="round"/>
+                                        <ellipse cx="137" cy="69" rx="7.5" ry="9.5" transform="rotate(-10 137 69)" fill="#0F172A"/>
+                                        <circle cx="134.5" cy="66" r="2.2" fill="#FFFFFF"/>
+
+                                        <!-- Near Left Eye Socket & Pupil -->
+                                        <circle cx="88" cy="82" r="15.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="3.2"/>
+                                        <path d="M 75 79 Q 88 73 101 80 Q 98 92 87 92 Q 76 91 75 79 Z" fill="#0F172A"/>
+                                        <path d="M 78 78 Q 88 75 97 79" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+
+                                        <!-- Eye Shadow & Nostril -->
+                                        <path d="M 103 73 L 122 76 L 116 83 L 103 80 Z" fill="#0F172A"/>
+                                        <ellipse cx="124" cy="83" rx="4" ry="2.8" fill="none" stroke="#0F172A" stroke-width="2.2"/>
+                                        <circle cx="123" cy="83.5" r="1.5" fill="#0F172A"/>
+                                        <path d="M 139 81 Q 142 82 141 85" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+
+                                        <!-- Tympanum (Ear Disc) & Cheek Shading -->
+                                        <ellipse cx="67" cy="103" rx="7.5" ry="11" transform="rotate(14 67 103)" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+                                        <line x1="66" y1="98" x2="65" y2="103" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round"/>
+
+                                        <!-- Chin & Throat Hatching -->
+                                        <path d="M 60 133 Q 82 139 102 138" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+                                        <path d="M 102 126 Q 112 127 119 125" fill="none" stroke="#0F172A" stroke-width="1.6" stroke-linecap="round"/>
+                                        <path d="M 118 122 L 132 146 M 112 132 L 121 145 M 106 138 L 112 144" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+                                    </g>
+                                </svg>
+                                <img id="custom-uploaded-logo" src="" alt="Ecological Services Logo" class="hidden w-full h-full object-contain rounded-full" />
+                            </div>
+                        </label>
+                        <input type="file" id="logo-upload-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+                    </div>
+
+                    <div>
+                        <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-300 font-bold block">Daily Crew Log</span>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Ecological Services Field Ops</h1>
+                    </div>
+                </div>
+
+                <!-- Dynamic Shift Status Badge -->
+                <div id="shift-status-badge" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500 text-slate-950 shadow-sm flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-950 animate-pulse"></span>
+                    <span id="shift-status-text">Morning Prep</span>
+                </div>
+            </div>
+
+            <!-- Live Date & Time Bar -->
+            <div class="flex items-center justify-between text-xs sm:text-sm font-mono text-emerald-100 bg-forest-950/60 px-3 py-2 rounded-lg mb-3 border border-forest-800">
+                <span id="live-date-display">Loading Date...</span>
+                <span id="live-clock-display" class="font-bold text-white">--:-- --</span>
+            </div>
+
+            <!-- Role & Permissions Switcher -->
+            <div class="bg-forest-950/90 p-3 rounded-xl border border-forest-700 mb-3">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-200">Active Role & Permissions</label>
+                    <span id="role-permission-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-900/90 text-emerald-300 border border-emerald-600">
+                        Crew Ops • Standard Access
+                    </span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5" id="role-selector-group">
+                    <button type="button" onclick="selectUserRole('crew')" data-role="crew"
+                        class="role-btn min-h-[48px] px-2 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition flex flex-col items-center justify-center text-center">
+                        <span>Field Crew</span>
+                        <span class="text-[9px] font-mono opacity-80">Daily Checklists</span>
+                    </button>
+                    <button type="button" onclick="selectUserRole('boss')" data-role="boss"
+                        class="role-btn min-h-[48px] px-2 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition flex flex-col items-center justify-center text-center">
+                        <span>Field Boss</span>
+                        <span class="text-[9px] font-mono opacity-80">Review & Archive</span>
+                    </button>
+                    <button type="button" onclick="selectUserRole('maintenance')" data-role="maintenance"
+                        class="role-btn min-h-[48px] px-2 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition flex flex-col items-center justify-center text-center">
+                        <span>Maint. Mgr</span>
+                        <span class="text-[9px] font-mono opacity-80">Issue Queue</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Shift Context Inputs (Collapsible on small screens or clean compact grid) -->
+            <div class="space-y-2.5 mb-3">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="select-crew" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-200">Crew Lead / Members</label>
+                        <span id="crew-roster-count" class="text-[10px] font-mono text-emerald-300/80">0 Saved</span>
+                    </div>
+                    <!-- Dropdown Row + Add / Remove Controls -->
+                    <div class="flex items-center gap-1.5">
+                        <div class="relative flex-1">
+                            <select id="select-crew" onchange="handleCrewSelectChange(this.value)"
+                                class="w-full min-h-[48px] pl-3 pr-9 py-2 rounded-xl bg-white text-slate-900 font-bold text-sm border-2 border-transparent focus:border-amber-400 focus:outline-none shadow-sm appearance-none cursor-pointer">
+                                <option value="">-- Select Crew Member --</option>
+                                <option value="__ADD_NEW__">+ Add & Save New Name...</option>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-600">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="toggleAddCrewForm(true)" title="Add and save a new name"
+                            class="min-h-[48px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-wider shadow-sm shrink-0 flex items-center gap-1 transition">
+                            <span>+ Name</span>
+                        </button>
+
+                        <button type="button" id="btn-remove-crew" onclick="promptRemoveSavedCrew()" title="Remove selected name from saved list"
+                            class="hidden min-h-[48px] min-w-[44px] px-2.5 rounded-xl bg-forest-950/90 hover:bg-red-700 text-emerald-200 hover:text-white border border-forest-700 hover:border-red-500 items-center justify-center shrink-0 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Inline Add & Save Crew Name Drawer -->
+                    <div id="add-crew-inline-box" class="hidden mt-2 p-2.5 rounded-xl bg-forest-950/95 border-2 border-amber-400 shadow-lg">
+                        <label for="new-crew-name-input" class="block text-[10px] font-mono uppercase tracking-wider text-amber-300 font-bold mb-1">Enter Name to Save to Dropdown:</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" id="new-crew-name-input" placeholder="e.g., J. Miller or J. Miller, A. Chen"
+                                class="flex-1 min-h-[44px] px-3 py-1.5 rounded-lg bg-white text-slate-900 font-bold text-sm focus:outline-none">
+                            <button type="button" onclick="saveNewCrewName()"
+                                class="min-h-[44px] px-3.5 py-1.5 rounded-lg bg-safety-orange hover:bg-orange-600 text-white font-extrabold text-xs uppercase tracking-wider shadow transition">
+                                Save
+                            </button>
+                            <button type="button" onclick="toggleAddCrewForm(false)"
+                                class="min-h-[44px] px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs transition">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Client, Project, and Task Fillable Boxes -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                        <label for="input-client" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-200 mb-1">Client</label>
+                        <input type="text" id="input-client" placeholder="e.g., Chelan County" 
+                            class="w-full min-h-[48px] px-3 py-2 rounded-xl bg-white text-slate-900 font-bold text-sm border-2 border-transparent focus:border-amber-400 focus:outline-none shadow-sm">
+                    </div>
+                    <div>
+                        <label for="input-project" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-200 mb-1">Project</label>
+                        <input type="text" id="input-project" placeholder="e.g., Icicle Creek Riparian" 
+                            class="w-full min-h-[48px] px-3 py-2 rounded-xl bg-white text-slate-900 font-bold text-sm border-2 border-transparent focus:border-amber-400 focus:outline-none shadow-sm">
+                    </div>
+                    <div>
+                        <label for="input-task" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-200 mb-1">Task</label>
+                        <input type="text" id="input-task" placeholder="e.g., Invasive Brush Cut" 
+                            class="w-full min-h-[48px] px-3 py-2 rounded-xl bg-white text-slate-900 font-bold text-sm border-2 border-transparent focus:border-amber-400 focus:outline-none shadow-sm">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prominent Glove-Friendly Fleet Vehicle Selector Cards -->
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-200">Select Fleet Vehicle / Rig</label>
+                    <span id="header-vehicle-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-forest-950 text-emerald-300 border border-forest-700">
+                        2008 Ford F-550 • DRW Diesel
+                    </span>
+                </div>
+                <div id="fleet-selector-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <!-- Populated dynamically via JS for Toad, Turtle, Walrus, Mulecat, Cricket, Other -->
+                </div>
+            </div>
+
+            <!-- Overall Daily Progress Bar -->
+            <div class="bg-forest-950/80 p-3 rounded-xl border border-forest-800">
+                <div class="flex justify-between items-center mb-1.5">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-200">Overall Daily Operations</span>
+                    <span id="overall-progress-text" class="text-sm font-mono font-extrabold text-white">0% (0/0)</span>
+                </div>
+                <div class="w-full bg-forest-900 h-3.5 rounded-full overflow-hidden border border-forest-700">
+                    <div id="overall-progress-bar" class="bg-emerald-500 h-full transition-all duration-300 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- STICKY TAB NAVIGATION -->
+    <nav class="sticky top-0 z-30 bg-slate-900 border-b-2 border-slate-700 shadow-md">
+        <div class="max-w-3xl mx-auto px-2 py-2 grid grid-cols-4 gap-1.5">
+            <button onclick="switchTab('morning')" id="tab-btn-morning" 
+                class="min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-forest-800 text-white border-2 border-emerald-400">
+                <span>1. Morning</span>
+                <span id="badge-morning" class="mt-0.5 px-2 py-0.2 rounded-full text-[11px] font-mono bg-slate-950/60 text-emerald-300">0/0</span>
+            </button>
+
+            <button onclick="switchTab('eod')" id="tab-btn-eod" 
+                class="min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-slate-800 text-slate-300 hover:bg-slate-700 border-2 border-transparent">
+                <span>2. Wrap-Up</span>
+                <span id="badge-eod" class="mt-0.5 px-2 py-0.2 rounded-full text-[11px] font-mono bg-slate-950/60 text-slate-300">0/0</span>
+            </button>
+
+            <button onclick="switchTab('report')" id="tab-btn-report" 
+                class="min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-slate-800 text-slate-300 hover:bg-slate-700 border-2 border-transparent">
+                <span>3. Report</span>
+                <span id="badge-archive-count" class="mt-0.5 px-2 py-0.2 rounded-full text-[11px] font-mono bg-slate-950/60 text-slate-300">0 Archived</span>
+            </button>
+
+            <button onclick="switchTab('maintenance_queue')" id="tab-btn-maintenance_queue" 
+                class="min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-slate-800 text-slate-300 hover:bg-slate-700 border-2 border-transparent">
+                <span>4. Shop Queue</span>
+                <span id="badge-issues" class="mt-0.5 px-2 py-0.2 rounded-full text-[11px] font-mono bg-slate-950/60 text-slate-300">0 Open</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="max-w-3xl w-full mx-auto px-3 sm:px-4 pt-5 flex-1 space-y-6">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: PHASE 1 - MORNING PREPARATION                      -->
+        <!-- ========================================================= -->
+        <section id="view-morning" class="space-y-6">
+
+            <!-- CHECKLIST EDIT MODE TOOLBAR (PHASE 1 - BOSS & MAINT MGR ONLY) -->
+            <div id="edit-toolbar-morning" class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-md border-2 border-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-forest-800 text-emerald-300 flex items-center justify-center shrink-0 border border-emerald-500/40">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="block text-sm font-extrabold leading-tight">Customize Checklists</span>
+                            <span class="block text-[11px] font-mono text-slate-300" id="edit-subtitle-morning">Edit text, reorder, or remove items</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="toggleEditMode()" id="btn-edit-mode-morning"
+                        class="min-h-[48px] px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider border-2 border-slate-500 flex items-center gap-2 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                        <span>Edit Checklists</span>
+                    </button>
+                </div>
+
+                <!-- Active Edit Mode Banner -->
+                <div id="edit-banner-morning" class="hidden mt-3 pt-3 border-t border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <p class="text-xs text-amber-200 font-medium leading-relaxed">
+                        <strong class="text-amber-400 uppercase">Edit Mode Active:</strong> Edits save automatically for this rig and stay saved after <em>Reset for Tomorrow</em>.
+                    </p>
+                    <button type="button" onclick="promptRestoreDefaultChecklists()"
+                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-red-900/80 text-slate-200 hover:text-white border border-slate-600 hover:border-red-400 font-bold text-xs uppercase tracking-wider shrink-0 transition">
+                        Restore Defaults
+                    </button>
+                </div>
+            </div>
+
+            <!-- Role Filter Notice Banner -->
+            <div id="role-filter-notice-morning" class="bg-forest-100 border-2 border-forest-700 rounded-2xl p-3.5 flex items-center justify-between gap-2 text-forest-950">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5 text-forest-800 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                    <span id="role-filter-text-morning" class="text-xs sm:text-sm font-bold">Showing Field Crew checklist items.</span>
+                </div>
+            </div>
+
+            <!-- STEP 1: TIME TRACKING (GUSTO INTEGRATION) -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">01</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Time Tracking (Gusto)</h2>
+                    </div>
+                    <span id="clock-in-status-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-100 text-amber-800 border border-amber-300">
+                        Pending Clock-In
+                    </span>
+                </div>
+
+                <p class="text-sm text-slate-700 font-medium mb-4">
+                    Open Gusto to punch in for your shift, then confirm or adjust your local start timestamp below.
+                </p>
+
+                <!-- Primary Gusto Clock-In Action -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                    <button onclick="handleGustoClockIn()" 
+                        class="min-h-[56px] px-5 py-3.5 rounded-xl bg-safety-orange hover:bg-orange-700 active:bg-orange-800 text-white font-extrabold text-base shadow-md flex items-center justify-center gap-2.5 transition">
+                        <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>Clock In via Gusto</span>
+                        <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                        </svg>
+                    </button>
+
+                    <!-- Manual / Adjust Time Control -->
+                    <div class="bg-white rounded-xl p-2.5 border-2 border-slate-300 flex items-center justify-between gap-2">
+                        <div class="pl-1">
+                            <label for="manual-clock-in" class="block text-[11px] font-extrabold uppercase text-slate-500">Clock-In Time</label>
+                            <input type="time" id="manual-clock-in" onchange="updateManualClockIn(this.value)"
+                                class="font-mono font-bold text-base text-slate-900 bg-transparent focus:outline-none">
+                        </div>
+                        <button onclick="confirmLocalClockIn()" id="btn-confirm-clockin"
+                            class="min-h-[44px] px-3.5 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs uppercase tracking-wider transition">
+                            Set Now
+                        </button>
+                    </div>
+                </div>
+
+                <div id="clock-in-banner" class="hidden bg-emerald-50 border-2 border-emerald-500 rounded-xl p-3 flex items-center gap-3 text-emerald-950">
+                    <svg class="w-6 h-6 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span id="clock-in-banner-text" class="font-bold text-sm">Clocked in at 07:00 AM</span>
+                </div>
+            </div>
+
+            <!-- STEP 2: PPE CHECKLIST -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">02</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Personal Protective Equipment</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="toggleCategoryEditMode('ppe')" id="btn-edit-cat-ppe"
+                            class="min-h-[38px] px-3 py-1 rounded-lg bg-slate-200 hover:bg-amber-100 text-slate-800 hover:text-amber-950 font-extrabold text-xs uppercase tracking-wider border border-slate-300 flex items-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                            <span>Edit Items</span>
+                        </button>
+                        <span id="count-ppe" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/5</span>
+                    </div>
+                </div>
+                <div id="list-ppe" class="space-y-2.5"></div>
+                <!-- Add Custom Item -->
+                <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
+                    <input type="text" id="add-input-ppe" placeholder="Add custom PPE item..." 
+                        class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
+                    <button onclick="addCustomItem('ppe')" 
+                        class="min-h-[48px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm flex items-center gap-1 transition">
+                        <span>+ Add</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 3: FIELD EQUIPMENT & TOOLS -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">03</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Field Equipment & Tools</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="toggleCategoryEditMode('equipment')" id="btn-edit-cat-equipment"
+                            class="min-h-[38px] px-3 py-1 rounded-lg bg-slate-200 hover:bg-amber-100 text-slate-800 hover:text-amber-950 font-extrabold text-xs uppercase tracking-wider border border-slate-300 flex items-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                            <span>Edit Items</span>
+                        </button>
+                        <span id="count-equipment" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/5</span>
+                    </div>
+                </div>
+                <div id="list-equipment" class="space-y-2.5"></div>
+                <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
+                    <input type="text" id="add-input-equipment" placeholder="Add site-specific tool or gear..." 
+                        class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
+                    <button onclick="addCustomItem('equipment')" 
+                        class="min-h-[48px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm flex items-center gap-1 transition">
+                        <span>+ Add</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 4: VEHICLE & TRAILER PRE-TRIP INSPECTION -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">04</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Vehicle & Trailer Pre-Trip</h2>
+                    </div>
+                    <span id="count-vehicle" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/5</span>
+                </div>
+
+                <!-- Active Rig Spec Banner -->
+                <div id="pretrip-vehicle-banner" class="bg-forest-950 text-white rounded-xl p-3 mb-3 border border-forest-800 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="px-2.5 py-1 rounded-lg bg-safety-orange text-white font-mono font-extrabold text-xs uppercase" id="pretrip-rig-nickname">TOAD</span>
+                        <div>
+                            <span class="block text-sm font-extrabold leading-tight" id="pretrip-rig-model">2008 Ford F-550</span>
+                            <span class="block text-[11px] font-mono text-emerald-300" id="pretrip-rig-specs">Heavy-Duty DRW • Diesel • Tailored Pre-Trip Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Starting Fuel Level Selector -->
+                <div class="bg-white p-3.5 rounded-xl border-2 border-slate-300 mb-3">
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">Starting Fuel Gauge Reading:</label>
+                    <div class="grid grid-cols-4 gap-2" id="fuel-level-group">
+                        <button type="button" onclick="setFuelLevel('Full')" data-fuel="Full" class="fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">Full</button>
+                        <button type="button" onclick="setFuelLevel('3/4')" data-fuel="3/4" class="fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">3/4</button>
+                        <button type="button" onclick="setFuelLevel('1/2')" data-fuel="1/2" class="fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">1/2</button>
+                        <button type="button" onclick="setFuelLevel('Low')" data-fuel="Low" class="fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">Low</button>
+                    </div>
+                </div>
+
+                <div id="list-vehicle" class="space-y-2.5"></div>
+                <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
+                    <input type="text" id="add-input-vehicle" placeholder="Add vehicle/trailer check..." 
+                        class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
+                    <button onclick="addCustomItem('vehicle')" 
+                        class="min-h-[48px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm flex items-center gap-1 transition">
+                        <span>+ Add</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Next Phase CTA Button -->
+            <button onclick="switchTab('eod'); window.scrollTo({top: 0, behavior: 'smooth'});" 
+                class="w-full min-h-[56px] rounded-2xl bg-forest-900 hover:bg-forest-800 text-white font-extrabold text-base shadow-lg flex items-center justify-center gap-2 transition">
+                <span>Proceed to Phase 2: End-of-Day Wrap-Up</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+            </button>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: PHASE 2 - END-OF-DAY WRAP-UP                       -->
+        <!-- ========================================================= -->
+        <section id="view-eod" class="hidden space-y-6">
+
+            <!-- CHECKLIST EDIT MODE TOOLBAR (PHASE 2 - BOSS & MAINT MGR ONLY) -->
+            <div id="edit-toolbar-eod" class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-md border-2 border-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-forest-800 text-emerald-300 flex items-center justify-center shrink-0 border border-emerald-500/40">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="block text-sm font-extrabold leading-tight">Customize Checklists</span>
+                            <span class="block text-[11px] font-mono text-slate-300" id="edit-subtitle-eod">Edit text, reorder, or remove items</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="toggleEditMode()" id="btn-edit-mode-eod"
+                        class="min-h-[48px] px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider border-2 border-slate-500 flex items-center gap-2 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                        <span>Edit Checklists</span>
+                    </button>
+                </div>
+
+                <!-- Active Edit Mode Banner -->
+                <div id="edit-banner-eod" class="hidden mt-3 pt-3 border-t border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <p class="text-xs text-amber-200 font-medium leading-relaxed">
+                        <strong class="text-amber-400 uppercase">Edit Mode Active:</strong> Edits save automatically for this rig and stay saved after <em>Reset for Tomorrow</em>.
+                    </p>
+                    <button type="button" onclick="promptRestoreDefaultChecklists()"
+                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-red-900/80 text-slate-200 hover:text-white border border-slate-600 hover:border-red-400 font-bold text-xs uppercase tracking-wider shrink-0 transition">
+                        Restore Defaults
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 5: SITE CLEAN-UP & DECONTAMINATION -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">05</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Site Clean-Up & Biosecurity</h2>
+                    </div>
+                    <span id="count-cleanup" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/3</span>
+                </div>
+                <div id="list-cleanup" class="space-y-2.5"></div>
+                <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
+                    <input type="text" id="add-input-cleanup" placeholder="Add site clean-up step..." 
+                        class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
+                    <button onclick="addCustomItem('cleanup')" 
+                        class="min-h-[48px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm flex items-center gap-1 transition">
+                        <span>+ Add</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 6: REFUELING & FLUIDS -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">06</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Refueling & Fluids</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="refuel-rig-pill" class="px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 font-mono font-bold text-xs">Toad • Diesel</span>
+                        <span id="count-refuel" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/3</span>
+                    </div>
+                </div>
+                <div id="list-refuel" class="space-y-2.5"></div>
+                <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
+                    <input type="text" id="add-input-refuel" placeholder="Add fuel/fluid task..." 
+                        class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
+                    <button onclick="addCustomItem('refuel')" 
+                        class="min-h-[48px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm flex items-center gap-1 transition">
+                        <span>+ Add</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 7: EQUIPMENT ORGANIZATION, CLEANING & MAINTENANCE -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">07</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Equipment Org & Maintenance</h2>
+                    </div>
+                    <span id="count-maintenance" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/4</span>
+                </div>
+                <div id="list-maintenance" class="space-y-2.5"></div>
+                <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
+                    <input type="text" id="add-input-maintenance" placeholder="Add shop organization task..." 
+                        class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
+                    <button onclick="addCustomItem('maintenance')" 
+                        class="min-h-[48px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm flex items-center gap-1 transition">
+                        <span>+ Add</span>
+                    </button>
+                </div>
+
+                <!-- Equipment Repair / Issue Flagging Box -->
+                <div class="mt-5 pt-4 border-t-2 border-slate-300">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-5 h-5 text-safety-amber" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Shop Manager Maintenance Log</h3>
+                        </div>
+                        <span id="shop-log-rig-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">Rig: Toad</span>
+                    </div>
+
+                    <!-- Quick-Tag Buttons -->
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        <button type="button" onclick="appendQuickTag('Dull Chain')" 
+                            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-950 font-bold text-xs border border-amber-400 transition">
+                            + Dull Chain
+                        </button>
+                        <button type="button" onclick="appendQuickTag('Needs Service')" 
+                            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-950 font-bold text-xs border border-amber-400 transition">
+                            + Needs Service
+                        </button>
+                        <button type="button" onclick="appendQuickTag('Restock Supplies')" 
+                            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-950 font-bold text-xs border border-amber-400 transition">
+                            + Restock Supplies
+                        </button>
+                        <button type="button" id="btn-quicktag-rig" onclick="appendRigIssueTag()" 
+                            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-950 font-bold text-xs border border-amber-400 transition">
+                            + Toad Issue
+                        </button>
+                    </div>
+
+                    <textarea id="shop-maintenance-notes" rows="3" placeholder="Log broken handles, saw carb issues, low herbicide stock, or truck alerts (auto-syncs to Shop Queue)..." 
+                        class="w-full rounded-xl bg-white border-2 border-slate-300 p-3 text-sm font-medium text-slate-900 focus:border-amber-600 focus:outline-none"></textarea>
+                </div>
+            </div>
+
+            <!-- STEP 8: SHIFT SUMMARY & WORK COMPLETED -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">08</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Shift Summary & Work Completed</h2>
+                    </div>
+                    <span id="shift-summary-status-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700">
+                        Optional
+                    </span>
+                </div>
+
+                <p class="text-sm text-slate-700 font-medium mb-3">
+                    Record acres/units treated, site conditions, hazards encountered, or handoff notes for tomorrow's crew before clocking out.
+                </p>
+
+                <!-- Quick-Insert Summary Tags -->
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <button type="button" onclick="appendSummaryTag('Work Completed')" 
+                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 active:bg-emerald-300 text-emerald-950 font-bold text-xs border border-emerald-400 transition">
+                        + Work Completed
+                    </button>
+                    <button type="button" onclick="appendSummaryTag('Site Conditions')" 
+                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 active:bg-emerald-300 text-emerald-950 font-bold text-xs border border-emerald-400 transition">
+                        + Site Conditions
+                    </button>
+                    <button type="button" onclick="appendSummaryTag('Next Shift Plan')" 
+                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 active:bg-emerald-300 text-emerald-950 font-bold text-xs border border-emerald-400 transition">
+                        + Next Shift Plan
+                    </button>
+                </div>
+
+                <textarea id="shift-summary-notes" rows="4" placeholder="e.g., Cleared 1.5 acres of invasive blackberry along riparian buffer; staged slash piles for burning; gate locked at 16:00..." 
+                    class="w-full rounded-xl bg-white border-2 border-slate-300 p-3 text-sm font-medium text-slate-900 focus:border-forest-800 focus:outline-none"></textarea>
+            </div>
+
+            <!-- STEP 9: CLOCK OUT (GUSTO) -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">09</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">End Shift & Clock Out</h2>
+                    </div>
+                    <span id="clock-out-status-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700">
+                        Active Shift
+                    </span>
+                </div>
+
+                <!-- Mini Shift Stats Card -->
+                <div class="grid grid-cols-3 gap-2.5 mb-4">
+                    <div class="bg-white p-3 rounded-xl border border-slate-300 text-center">
+                        <span class="block text-[11px] font-bold uppercase text-slate-500">Duration</span>
+                        <span id="eod-duration-display" class="font-mono font-extrabold text-base sm:text-lg text-slate-900">--h --m</span>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-slate-300 text-center">
+                        <span class="block text-[11px] font-bold uppercase text-slate-500">Checklist</span>
+                        <span id="eod-completion-display" class="font-mono font-extrabold text-base sm:text-lg text-emerald-700">0%</span>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-slate-300 text-center">
+                        <span class="block text-[11px] font-bold uppercase text-slate-500">Open Flags</span>
+                        <span id="eod-flags-display" class="font-mono font-extrabold text-base sm:text-lg text-amber-600">0</span>
+                    </div>
+                </div>
+
+                <!-- Clock Out Gusto Action & Manual Override -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                    <button onclick="handleGustoClockOut()" 
+                        class="min-h-[56px] px-5 py-3.5 rounded-xl bg-safety-orange hover:bg-orange-700 active:bg-orange-800 text-white font-extrabold text-base shadow-md flex items-center justify-center gap-2.5 transition">
+                        <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                        </svg>
+                        <span>Clock Out via Gusto</span>
+                        <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                        </svg>
+                    </button>
+
+                    <div class="bg-white rounded-xl p-2.5 border-2 border-slate-300 flex items-center justify-between gap-2">
+                        <div class="pl-1">
+                            <label for="manual-clock-out" class="block text-[11px] font-extrabold uppercase text-slate-500">Clock-Out Time</label>
+                            <input type="time" id="manual-clock-out" onchange="updateManualClockOut(this.value)"
+                                class="font-mono font-bold text-base text-slate-900 bg-transparent focus:outline-none">
+                        </div>
+                        <button onclick="confirmLocalClockOut()" 
+                            class="min-h-[44px] px-3.5 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs uppercase tracking-wider transition">
+                            Set Now
+                        </button>
+                    </div>
+                </div>
+
+                <div id="clock-out-banner" class="hidden bg-emerald-50 border-2 border-emerald-500 rounded-xl p-3 flex items-center gap-3 text-emerald-950 mb-4">
+                    <svg class="w-6 h-6 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span id="clock-out-banner-text" class="font-bold text-sm">Clocked out at 04:30 PM</span>
+                </div>
+
+                <!-- View Full Report & Archive CTA -->
+                <button onclick="switchTab('report'); window.scrollTo({top: 0, behavior: 'smooth'});" 
+                    class="w-full min-h-[54px] rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-extrabold text-base shadow-md flex items-center justify-center gap-2 transition">
+                    <span>Archive Checklist & View Shift Report</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: DAILY SUMMARY / REPORT, ARCHIVE & FIELD BOSS REVIEW-->
+        <!-- ========================================================= -->
+        <section id="view-report" class="hidden space-y-6">
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Daily Shift Report & Archive</h2>
+                        <p class="text-sm text-slate-600 font-medium">Archive completed checklists for Field Boss review & copy summary.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="archiveCurrentShift()" 
+                            class="min-h-[52px] px-4 py-3 rounded-xl bg-forest-900 hover:bg-forest-800 active:bg-forest-950 text-white font-extrabold text-sm shadow-md flex items-center gap-2 transition">
+                            <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
+                            </svg>
+                            <span>Archive Checklist</span>
+                        </button>
+                        <button onclick="copyShiftReport()" 
+                            class="min-h-[52px] px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-sm shadow-md flex items-center gap-2 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+                            </svg>
+                            <span>Copy Report</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Formatted Monospace Report Preview -->
+                <div class="bg-slate-900 text-slate-100 rounded-xl p-4 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre-wrap border-2 border-slate-700 shadow-inner select-all" id="report-preview-box">
+Generating report...
+                </div>
+
+                <!-- Reset for Tomorrow Section -->
+                <div class="mt-6 pt-5 border-t-2 border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Prepare Log for Next Shift</h3>
+                        <p class="text-xs text-slate-600 font-medium">Clears checkboxes, timestamps, and flags while keeping archived logs, open shop issues & custom checklists.</p>
+                    </div>
+                    <button onclick="promptResetForTomorrow()" 
+                        class="w-full sm:w-auto min-h-[52px] px-5 py-3 rounded-xl bg-slate-200 hover:bg-red-100 hover:text-red-800 hover:border-red-300 text-slate-800 font-extrabold text-sm border-2 border-slate-300 flex items-center justify-center gap-2 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>Reset for Tomorrow</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ARCHIVED CHECKLISTS & FIELD BOSS SIGN-OFF LOG -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Archived Checklists & Field Boss Review</h2>
+                        <p class="text-sm text-slate-600 font-medium">Permanent shift records. Switch role to <strong>Field Boss</strong> to approve and sign off.</p>
+                    </div>
+                    <span id="archive-pending-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-400">
+                        0 Pending Review
+                    </span>
+                </div>
+
+                <div id="archived-shifts-list" class="space-y-3">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: MAINTENANCE MANAGER ISSUE QUEUE                    -->
+        <!-- ========================================================= -->
+        <section id="view-maintenance_queue" class="hidden space-y-6">
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Maintenance Manager Issue Queue</h2>
+                        <p class="text-sm text-slate-600 font-medium">All flagged checklist defects and shop log alerts across shifts.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="maint-open-count-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-500 text-slate-950">
+                            0 Open Issues
+                        </span>
+                        <span id="maint-resolved-count-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-900 border border-emerald-400">
+                            0 Resolved
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Role Access Notice -->
+                <div id="maint-role-notice" class="mb-4 p-3 rounded-xl bg-slate-900 text-slate-100 text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
+                    <span id="maint-role-notice-text">Viewing as Field Crew (Read-Only). Switch to <strong>Maint. Mgr</strong> to mark issues resolved.</span>
+                    <button type="button" onclick="selectUserRole('maintenance')" id="btn-quick-switch-maint"
+                        class="px-3 py-1.5 rounded-lg bg-safety-orange hover:bg-orange-600 text-white font-extrabold text-xs uppercase shrink-0 transition">
+                        Switch to Maint. Mgr
+                    </button>
+                </div>
+
+                <!-- Filter Toggle: Open vs Resolved -->
+                <div class="grid grid-cols-2 gap-2 mb-4">
+                    <button type="button" onclick="setMaintenanceFilter('open')" id="btn-maint-filter-open"
+                        class="min-h-[48px] rounded-xl font-extrabold text-sm bg-forest-900 text-white border-2 border-forest-950 shadow-sm transition">
+                        Open / Active Issues
+                    </button>
+                    <button type="button" onclick="setMaintenanceFilter('resolved')" id="btn-maint-filter-resolved"
+                        class="min-h-[48px] rounded-xl font-extrabold text-sm bg-slate-200 text-slate-800 border-2 border-slate-300 hover:bg-slate-300 transition">
+                        Resolved History
+                    </button>
+                </div>
+
+                <div id="maintenance-issues-list" class="space-y-3">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- APPLICATION LOGIC -->
+    <script>
+        // Storage Keys for Persistence
+        const STORAGE_KEY = 'fieldops_eco_restoration_v4';
+        const LOGO_STORAGE_KEY = 'fieldops_eco_custom_logo_v1';
+        const CREW_ROSTER_STORAGE_KEY = 'fieldops_eco_crew_roster_v1';
+
+        // Role Definitions & Permissions
+        const ROLES = {
+            crew: {
+                id: 'crew',
+                label: 'Field Crew',
+                badgeText: 'Crew Ops • Standard Checklist Access',
+                canEditChecklists: false,
+                canReviewArchive: false,
+                canResolveMaintenance: false,
+                filterDescription: 'Showing standard Field Crew PPE, field gear, pre-trip, and wrap-up checklists.'
+            },
+            boss: {
+                id: 'boss',
+                label: 'Field Boss',
+                badgeText: 'Field Boss • Full Checklists, Edit & Archive Sign-Off',
+                canEditChecklists: true,
+                canReviewArchive: true,
+                canResolveMaintenance: false,
+                filterDescription: 'Showing all Field Crew items PLUS Field Boss oversight, safety briefing, and sign-off items.'
+            },
+            maintenance: {
+                id: 'maintenance',
+                label: 'Maintenance Manager',
+                badgeText: 'Maint. Mgr • Fleet/Shop Checks & Issue Resolution',
+                canEditChecklists: true,
+                canReviewArchive: false,
+                canResolveMaintenance: true,
+                filterDescription: 'Showing Maintenance Manager fleet mechanical, power equipment, and shop readiness checks.'
+            }
+        };
+
+        // Company Fleet Definitions
+        const FLEET_VEHICLES = [
+            {
+                id: 'toad',
+                nickname: 'Toad',
+                model: '2008 Ford F-550',
+                fullLabel: 'Toad (2008 Ford F-550)',
+                fuelType: 'Diesel',
+                specs: 'Heavy-Duty DRW • Diesel • Hydraulic Brakes',
+                pretripExtras: [
+                    { id: 'veh-toad-1', text: '[Toad F-550] Dual rear wheel (DRW) inner/outer tire inspection, spacing & lug torque check', roles: ['crew', 'boss', 'maintenance'] },
+                    { id: 'veh-toad-2', text: '[Toad F-550] Heavy-duty hydro-boost brake pedal feel, power steering fluid & turbo/intercooler hoses', roles: ['crew', 'boss', 'maintenance'] }
+                ],
+                refuelExtras: [
+                    { id: 'ref-toad-1', text: '[Toad F-550] Refuel Diesel tank (verify green diesel nozzle!) & drain water separator if needed', roles: ['crew', 'boss', 'maintenance'] }
+                ]
+            },
+            {
+                id: 'turtle',
+                nickname: 'Turtle',
+                model: '2012 Ford F-550',
+                fullLabel: 'Turtle (2012 Ford F-550)',
+                fuelType: 'Diesel + DEF',
+                specs: 'Heavy-Duty DRW • Diesel / DEF • Hydraulic Brakes',
+                pretripExtras: [
+                    { id: 'veh-turtle-1', text: '[Turtle F-550] Dual rear wheel (DRW) inner/outer tire inspection, tread & lug nut check', roles: ['crew', 'boss', 'maintenance'] },
+                    { id: 'veh-turtle-2', text: '[Turtle F-550] DEF gauge level check & heavy-duty hydraulic brake/booster inspection', roles: ['crew', 'boss', 'maintenance'] }
+                ],
+                refuelExtras: [
+                    { id: 'ref-turtle-1', text: '[Turtle F-550] Refuel Diesel tank (green nozzle) & top off DEF fluid if below 1/2 tank', roles: ['crew', 'boss', 'maintenance'] }
+                ]
+            },
+            {
+                id: 'walrus',
+                nickname: 'Walrus',
+                model: '1998 Dodge 3500 Flatbed Dump',
+                fullLabel: 'Walrus (1998 Dodge 3500 Flatbed Dump)',
+                fuelType: 'Diesel',
+                specs: '1-Ton Flatbed Dump • Hydraulic Hoist & Safety Prop',
+                pretripExtras: [
+                    { id: 'veh-walrus-1', text: '[Walrus Dump] Dump bed hydraulic fluid reservoir, hoist cylinder & high-pressure hoses leak check', roles: ['crew', 'boss', 'maintenance'] },
+                    { id: 'veh-walrus-2', text: '[Walrus Dump] Bed safety prop bar stowed, dump controller tested & flatbed side stakes/tailgate latched', roles: ['crew', 'boss', 'maintenance'] }
+                ],
+                refuelExtras: [
+                    { id: 'ref-walrus-1', text: '[Walrus Dump] Dump bed completely emptied/swept clean, hoist lowered & hydraulic fluid checked', roles: ['crew', 'boss', 'maintenance'] }
+                ]
+            },
+            {
+                id: 'mulecat',
+                nickname: 'Mulecat',
+                model: 'Dodge 2500',
+                fullLabel: 'Mulecat (Dodge 2500)',
+                fuelType: 'Gas / Diesel',
+                specs: '3/4-Ton HD Pickup • 4x4 & Hitch/Tow Rig',
+                pretripExtras: [
+                    { id: 'veh-mulecat-1', text: '[Mulecat 2500] 4x4 transfer case engagement, front hubs & receiver hitch/wiring harness check', roles: ['crew', 'boss', 'maintenance'] }
+                ],
+                refuelExtras: [
+                    { id: 'ref-mulecat-1', text: '[Mulecat 2500] Bed/toolboxes cleared of brush & fuel tank topped off for morning dispatch', roles: ['crew', 'boss', 'maintenance'] }
+                ]
+            },
+            {
+                id: 'cricket',
+                nickname: 'Cricket',
+                model: 'Utility UTV / Side-by-Side',
+                fullLabel: 'Cricket (Utility UTV / Side-by-Side)',
+                fuelType: 'Unleaded Gas',
+                specs: 'Off-Road 4x4 UTV • Winch, Skid Plate & Trailer Tie-Downs',
+                pretripExtras: [
+                    { id: 'veh-cricket-1', text: '[Cricket UTV] Off-road tire pressure/beads, CV boots, skid plates & suspension arms check', roles: ['crew', 'boss', 'maintenance'] },
+                    { id: 'veh-cricket-2', text: '[Cricket UTV] Roll cage, door nets/seatbelts, winch cable/hook & 4-point trailer tie-down straps', roles: ['crew', 'boss', 'maintenance'] }
+                ],
+                refuelExtras: [
+                    { id: 'ref-cricket-1', text: '[Cricket UTV] Refuel unleaded gas, pressure-wash/brush mud & invasive seeds off undercarriage, inspect winch', roles: ['crew', 'boss', 'maintenance'] }
+                ]
+            },
+            {
+                id: 'other',
+                nickname: 'Other / Rental',
+                model: 'Rental or Spare Unit',
+                fullLabel: 'Other / Rental',
+                fuelType: 'Verify Fuel',
+                specs: 'General Fleet / Rental Unit',
+                pretripExtras: [
+                    { id: 'veh-other-1', text: '[Rental/Other] Confirm fuel type (Gas vs Diesel), registration/insurance card & walkaround damage check', roles: ['crew', 'boss', 'maintenance'] }
+                ],
+                refuelExtras: []
+            }
+        ];
+
+        // Base Checklists Structure with Role Tags
+        const BASE_CHECKLISTS = {
+            ppe: [
+                { id: 'ppe-1', text: 'Hard hats, eye protection (safety glasses/mesh), and hearing protection', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'ppe-2', text: 'Chainsaw chaps / cut-resistant pants (if saw ops scheduled)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'ppe-3', text: 'Steel/composite-toe boots & heavy-duty work gloves', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'ppe-4', text: 'High-visibility vests/shirts & weather-appropriate gear', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'ppe-5', text: 'Personal hydration (min. 2L water) & personal first-aid/tick kit', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'ppe-boss-1', text: '[Field Boss] Tailgate safety briefing held, JHA reviewed & emergency extraction route verified', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Field Boss' },
+                { id: 'ppe-maint-1', text: '[Maint. Mgr] Shop PPE cabinet restocked (spare chaps, ear plugs, safety glasses & spill pads)', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
+            ],
+            equipment: [
+                { id: 'eq-1', text: 'Hand tools (pulaskis, McLeods, loppers, hand saws, planting bars/hoedads)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'eq-2', text: 'Power equipment (chainsaws, brushcutters, string trimmers, backpack sprayers)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'eq-3', text: 'Mixed fuel (50:1), straight gas, bar & chain oil, spill kit', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'eq-4', text: 'Crew first-aid kit, trauma/bleed kit, fire extinguisher (ABC), AED/inReach/radio', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'eq-5', text: 'Herbicide/application logbook & SDS binder (if applicable)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'eq-boss-1', text: '[Field Boss] Client scope maps, boundary flagging & applicator license credentials verified on-site', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Field Boss' },
+                { id: 'eq-maint-1', text: '[Maint. Mgr] Chainsaw chain brakes, clutch drums, spark arrestors & bar wear rails inspected', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
+            ],
+            vehicle: [
+                { id: 'veh-1', text: 'Fluid levels (engine oil, coolant, washer fluid) & no visible leaks under rig', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'veh-2', text: 'Tire pressure, tread depth, and lug nuts (truck & trailer)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'veh-3', text: 'Lights, turn signals, brake lights, and trailer breakaway cable/chains', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'veh-4', text: 'Load security (straps, toolboxes locked, tailgate/ramps latched)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'veh-maint-1', text: '[Maint. Mgr] DOT binder, registration/insurance, wheel chocks, triangles & spare tire pressure verified', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
+            ],
+            cleanup: [
+                { id: 'cln-1', text: 'All trash, flagging tape, plant pots/tubes, and debris removed from project site', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'cln-2', text: 'Biosecurity / Invasive Species protocol: Boots, treads, and decks brushed/washed free of mud & seeds', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'cln-3', text: 'Final tool count verified (zero tools left on site)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'cln-boss-1', text: '[Field Boss] Final site walkthrough completed & client/landowner gate locked', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Field Boss' }
+            ],
+            refuel: [
+                { id: 'ref-1', text: 'Rig & trailer/chipper refueled for tomorrow morning', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'ref-2', text: 'Jerry cans (mixed 50:1 and straight fuel) topped off', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'ref-3', text: 'Bar oil and hydraulic fluid levels checked/refilled', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'ref-maint-1', text: '[Maint. Mgr] Bulk fuel/DEF tanks & shop oil drums level checked for reorder', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
+            ],
+            maintenance: [
+                { id: 'mnt-1', text: 'Chainsaws/brushcutters blown off, air filters checked, chains sharpened/tensioned', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'mnt-2', text: 'Sprayers triple-rinsed and depressurized (if used)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'mnt-3', text: 'Tools wiped down, oiled, and returned to designated truck racks/bins', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
+                { id: 'mnt-4', text: 'Battery packs placed on shop chargers', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'mnt-boss-1', text: '[Field Boss] Crew checklist & flagged defects verified before archiving shift log', checked: false, flagNote: '', custom: false, roles: ['boss'], roleBadge: 'Field Boss' },
+                { id: 'mnt-maint-1', text: '[Maint. Mgr] Tag-out any red-tagged saws/rigs & log parts needed in Issue Queue', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
+            ]
+        };
+
+        // Helper to build factory-default checklists tailored to a specific vehicle ID
+        function buildFactoryChecklists(vehicleId) {
+            const rig = FLEET_VEHICLES.find(v => v.id === vehicleId) || FLEET_VEHICLES[0];
+            const result = {};
+
+            Object.keys(BASE_CHECKLISTS).forEach(cat => {
+                let items = BASE_CHECKLISTS[cat].map(baseItem => ({
+                    ...baseItem,
+                    roles: baseItem.roles ? [...baseItem.roles] : ['crew', 'boss', 'maintenance'],
+                    checked: false,
+                    flagNote: ''
+                }));
+
+                // Inject vehicle-specific Pre-Trip items
+                if (cat === 'vehicle' && rig.pretripExtras) {
+                    const extras = rig.pretripExtras.map(ext => ({
+                        id: ext.id,
+                        text: ext.text,
+                        roles: ext.roles ? [...ext.roles] : ['crew', 'boss', 'maintenance'],
+                        checked: false,
+                        flagNote: '',
+                        custom: false,
+                        rigSpecific: true
+                    }));
+                    items = [...extras, ...items];
+                }
+
+                // Inject vehicle-specific Refueling/Fluid items
+                if (cat === 'refuel' && rig.refuelExtras) {
+                    const extras = rig.refuelExtras.map(ext => ({
+                        id: ext.id,
+                        text: ext.text,
+                        roles: ext.roles ? [...ext.roles] : ['crew', 'boss', 'maintenance'],
+                        checked: false,
+                        flagNote: '',
+                        custom: false,
+                        rigSpecific: true
+                    }));
+                    items = [...extras, ...items];
+                }
+
+                result[cat] = items;
+            });
+
+            return result;
+        }
+
+        // Application State
+        let appState = {
+            currentRole: 'crew', // 'crew' | 'boss' | 'maintenance'
+            activeTab: 'morning',
+            crew: '',
+            savedCrewList: [],
+            vehicleId: 'toad',
+            client: '',
+            project: '',
+            task: '',
+            site: '',
+            clockInTime: '',
+            clockOutTime: '',
+            startingFuel: 'Full',
+            shopNotes: '',
+            shiftSummary: '',
+            rigChecklists: {},
+            checklists: buildFactoryChecklists('toad'),
+            archivedShifts: [],     // [{ id, archivedAt, dateStr, crew, roleCreated, client, project, task, rigLabel, fuel, clockIn, clockOut, duration, shiftSummary, checklistsSnapshot, flaggedItems, shopNotes, reviewStatus: 'pending'|'reviewed', reviewedBy, reviewedAt, reviewNotes }]
+            maintenanceIssues: []   // [{ id, createdAt, dateStr, rigId, rigLabel, categoryLabel, itemId, itemText, description, reportedBy, status: 'open'|'resolved', resolvedAt, resolvedBy, resolutionNote }]
+        };
+
+        // Edit Mode & Active Modal Context
+        let isEditMode = false;
+        let categoryEditModes = {
+            ppe: false,
+            equipment: false,
+            vehicle: false,
+            cleanup: false,
+            refuel: false,
+            maintenance: false
+        };
+        let editingItemTarget = { category: null, id: null };
+        let activeFlagTarget = { category: null, id: null };
+        let pendingConfirmCallback = null;
+        let maintenanceFilter = 'open'; // 'open' | 'resolved'
+
+        function getSelectedVehicle() {
+            return FLEET_VEHICLES.find(v => v.id === appState.vehicleId) || FLEET_VEHICLES[0];
+        }
+
+        function getCurrentRoleObj() {
+            return ROLES[appState.currentRole] || ROLES.crew;
+        }
+
+        function isItemVisibleForCurrentRole(item) {
+            if (!item.roles || !Array.isArray(item.roles) || item.roles.length === 0) {
+                return true;
+            }
+            return item.roles.includes(appState.currentRole);
+        }
+
+        function isCategoryEditable(category) {
+            const roleObj = getCurrentRoleObj();
+            if (!roleObj.canEditChecklists) return false;
+            return isEditMode || !!categoryEditModes[category];
+        }
+
+        // ==========================================
+        // INITIALIZATION & PERSISTENCE
+        // ==========================================
+        function initApp() {
+            loadSavedLogo();
+            loadState();
+            startLiveClock();
+            bindInputs();
+            renderAll();
+        }
+
+        function loadSavedLogo() {
+            try {
+                const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
+                if (savedLogo) {
+                    applyCustomLogo(savedLogo);
+                }
+            } catch (err) {
+                console.error('Error loading custom logo:', err);
+            }
+        }
+
+        function handleLogoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                try {
+                    localStorage.setItem(LOGO_STORAGE_KEY, dataUrl);
+                } catch (err) {
+                    console.warn('Logo image too large for localStorage persistence, displaying for current session.');
+                }
+                applyCustomLogo(dataUrl);
+                showToast('Company logo updated!', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function applyCustomLogo(src) {
+            const imgEl = document.getElementById('custom-uploaded-logo');
+            const svgEl = document.getElementById('default-company-svg');
+            if (imgEl && svgEl) {
+                imgEl.src = src;
+                imgEl.classList.remove('hidden');
+                svgEl.classList.add('hidden');
+            }
+        }
+
+        function loadState() {
+            try {
+                let savedRoster = [];
+                const rawRoster = localStorage.getItem(CREW_ROSTER_STORAGE_KEY);
+                if (rawRoster) {
+                    const parsedRoster = JSON.parse(rawRoster);
+                    if (Array.isArray(parsedRoster)) savedRoster = parsedRoster;
+                }
+
+                const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('fieldops_eco_restoration_v3') || localStorage.getItem('fieldops_eco_restoration_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    const validVehId = FLEET_VEHICLES.some(v => v.id === parsed.vehicleId) ? parsed.vehicleId : 'toad';
+                    const validRole = ROLES[parsed.currentRole] ? parsed.currentRole : 'crew';
+                    const mergedRoster = Array.from(new Set([
+                        ...savedRoster,
+                        ...(Array.isArray(parsed.savedCrewList) ? parsed.savedCrewList : [])
+                    ])).filter(Boolean).sort((a, b) => a.localeCompare(b));
+
+                    if (parsed.crew && !mergedRoster.includes(parsed.crew)) {
+                        mergedRoster.push(parsed.crew);
+                        mergedRoster.sort((a, b) => a.localeCompare(b));
+                    }
+
+                    const rigChecklists = parsed.rigChecklists && typeof parsed.rigChecklists === 'object'
+                        ? parsed.rigChecklists
+                        : {};
+
+                    let activeChecklists = buildFactoryChecklists(validVehId);
+                    if (rigChecklists[validVehId]) {
+                        activeChecklists = mergeRoleMetadata(rigChecklists[validVehId], validVehId);
+                    } else if (parsed.checklists) {
+                        activeChecklists = mergeRoleMetadata(parsed.checklists, validVehId);
+                    }
+
+                    appState = {
+                        ...appState,
+                        ...parsed,
+                        currentRole: validRole,
+                        vehicleId: validVehId,
+                        savedCrewList: mergedRoster,
+                        rigChecklists: rigChecklists,
+                        checklists: activeChecklists,
+                        archivedShifts: Array.isArray(parsed.archivedShifts) ? parsed.archivedShifts : [],
+                        maintenanceIssues: Array.isArray(parsed.maintenanceIssues) ? parsed.maintenanceIssues : []
+                    };
+                } else {
+                    appState.savedCrewList = savedRoster;
+                }
+            } catch (err) {
+                console.error('Error loading saved field state:', err);
+            }
+        }
+
+        // Ensures older saved checklists inherit role tags cleanly
+        function mergeRoleMetadata(savedChecklists, vehicleId) {
+            const factory = buildFactoryChecklists(vehicleId);
+            const merged = {};
+            Object.keys(factory).forEach(cat => {
+                const savedItems = Array.isArray(savedChecklists[cat]) ? savedChecklists[cat] : [];
+                const factoryMap = {};
+                factory[cat].forEach(fi => { factoryMap[fi.id] = fi; });
+
+                const updatedSaved = savedItems.map(si => {
+                    const fMatch = factoryMap[si.id];
+                    return {
+                        ...si,
+                        roles: si.roles || (fMatch ? fMatch.roles : ['crew', 'boss', 'maintenance']),
+                        roleBadge: si.roleBadge || (fMatch ? fMatch.roleBadge : undefined)
+                    };
+                });
+
+                // Add any new role-specific factory items that weren't in v3
+                const existingIds = new Set(updatedSaved.map(i => i.id));
+                factory[cat].forEach(fi => {
+                    if (!existingIds.has(fi.id) && (fi.id.includes('-boss-') || fi.id.includes('-maint-'))) {
+                        updatedSaved.push(fi);
+                    }
+                });
+
+                merged[cat] = updatedSaved;
+            });
+            return merged;
+        }
+
+        function saveState() {
+            try {
+                appState.rigChecklists[appState.vehicleId] = appState.checklists;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                localStorage.setItem(CREW_ROSTER_STORAGE_KEY, JSON.stringify(appState.savedCrewList));
+            } catch (err) {
+                console.error('Error saving field state:', err);
+            }
+            updateDashboardMetrics();
+            if (appState.activeTab === 'report') {
+                renderReportPreview();
+                renderArchivedShiftsList();
+            }
+            if (appState.activeTab === 'maintenance_queue') {
+                renderMaintenanceQueue();
+            }
+        }
+
+        function bindInputs() {
+            const clientInput = document.getElementById('input-client');
+            const projectInput = document.getElementById('input-project');
+            const taskInput = document.getElementById('input-task');
+            const shopNotesInput = document.getElementById('shop-maintenance-notes');
+            const shiftSummaryInput = document.getElementById('shift-summary-notes');
+            const newCrewInput = document.getElementById('new-crew-name-input');
+
+            if (clientInput) {
+                clientInput.value = appState.client || '';
+                clientInput.addEventListener('input', (e) => { appState.client = e.target.value; saveState(); });
+            }
+            if (projectInput) {
+                projectInput.value = appState.project || appState.site || '';
+                projectInput.addEventListener('input', (e) => { appState.project = e.target.value; saveState(); });
+            }
+            if (taskInput) {
+                taskInput.value = appState.task || '';
+                taskInput.addEventListener('input', (e) => { appState.task = e.target.value; saveState(); });
+            }
+            if (shopNotesInput) {
+                shopNotesInput.value = appState.shopNotes || '';
+                shopNotesInput.addEventListener('input', (e) => { appState.shopNotes = e.target.value; saveState(); });
+                shopNotesInput.addEventListener('blur', () => {
+                    if (appState.shopNotes.trim()) {
+                        syncShopNotesToMaintenanceQueue();
+                    }
+                });
+            }
+            if (shiftSummaryInput) {
+                shiftSummaryInput.value = appState.shiftSummary || '';
+                shiftSummaryInput.addEventListener('input', (e) => { appState.shiftSummary = e.target.value; saveState(); });
+            }
+
+            if (newCrewInput) {
+                newCrewInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        saveNewCrewName();
+                    } else if (e.key === 'Escape') {
+                        toggleAddCrewForm(false);
+                    }
+                });
+            }
+
+            // Support Enter key on custom item inputs
+            ['ppe', 'equipment', 'vehicle', 'cleanup', 'refuel', 'maintenance'].forEach(cat => {
+                const inp = document.getElementById(`add-input-${cat}`);
+                if (inp) {
+                    inp.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addCustomItem(cat);
+                        }
+                    });
+                }
+            });
+        }
+
+        // ==========================================
+        // CREW ROSTER DROPDOWN & PERSISTENCE
+        // ==========================================
+        function renderCrewDropdown() {
+            const selectEl = document.getElementById('select-crew');
+            const countEl = document.getElementById('crew-roster-count');
+            const removeBtn = document.getElementById('btn-remove-crew');
+            if (!selectEl) return;
+
+            const roster = Array.isArray(appState.savedCrewList) ? appState.savedCrewList : [];
+            if (countEl) {
+                countEl.textContent = `${roster.length} Saved`;
+            }
+
+            selectEl.innerHTML = '';
+
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.textContent = roster.length > 0 ? '-- Select Crew Member --' : '-- No Saved Names (Click + Name) --';
+            selectEl.appendChild(defaultOpt);
+
+            roster.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                selectEl.appendChild(opt);
+            });
+
+            const addOpt = document.createElement('option');
+            addOpt.value = '__ADD_NEW__';
+            addOpt.textContent = '+ Add & Save New Name...';
+            selectEl.appendChild(addOpt);
+
+            if (appState.crew && roster.includes(appState.crew)) {
+                selectEl.value = appState.crew;
+            } else {
+                selectEl.value = '';
+            }
+
+            if (removeBtn) {
+                if (appState.crew && roster.includes(appState.crew)) {
+                    removeBtn.classList.remove('hidden');
+                    removeBtn.classList.add('flex');
+                } else {
+                    removeBtn.classList.add('hidden');
+                    removeBtn.classList.remove('flex');
+                }
+            }
+        }
+
+        function handleCrewSelectChange(val) {
+            if (val === '__ADD_NEW__') {
+                const selectEl = document.getElementById('select-crew');
+                if (selectEl) selectEl.value = appState.crew || '';
+                toggleAddCrewForm(true);
+                return;
+            }
+            appState.crew = val;
+            saveState();
+            renderCrewDropdown();
+            if (val) {
+                showToast(`Crew set to ${val}`, 'success');
+            }
+        }
+
+        function toggleAddCrewForm(show) {
+            const box = document.getElementById('add-crew-inline-box');
+            const inp = document.getElementById('new-crew-name-input');
+            if (!box || !inp) return;
+
+            if (show) {
+                box.classList.remove('hidden');
+                inp.value = '';
+                setTimeout(() => inp.focus(), 40);
+            } else {
+                box.classList.add('hidden');
+                inp.value = '';
+            }
+        }
+
+        function saveNewCrewName() {
+            const inp = document.getElementById('new-crew-name-input');
+            if (!inp) return;
+            const rawName = inp.value.trim();
+            if (!rawName) {
+                showToast('Please enter a name first', 'warning');
+                inp.focus();
+                return;
+            }
+
+            const existingMatch = appState.savedCrewList.find(n => n.toLowerCase() === rawName.toLowerCase());
+            if (existingMatch) {
+                appState.crew = existingMatch;
+            } else {
+                appState.savedCrewList.push(rawName);
+                appState.savedCrewList.sort((a, b) => a.localeCompare(b));
+                appState.crew = rawName;
+            }
+
+            saveState();
+            renderCrewDropdown();
+            toggleAddCrewForm(false);
+            showToast(`Saved "${appState.crew}" to crew dropdown!`, 'success');
+        }
+
+        function promptRemoveSavedCrew() {
+            const currentName = appState.crew;
+            if (!currentName || !appState.savedCrewList.includes(currentName)) return;
+
+            openConfirmModal(
+                'Remove Saved Crew Name?',
+                `Remove "${currentName}" from the saved Crew Lead / Members dropdown list?`,
+                () => {
+                    appState.savedCrewList = appState.savedCrewList.filter(n => n !== currentName);
+                    appState.crew = '';
+                    saveState();
+                    renderCrewDropdown();
+                    showToast(`Removed "${currentName}" from saved list`, 'info');
+                }
+            );
+        }
+
+        // ==========================================
+        // FUEL LEVEL & QUICK TAGS
+        // ==========================================
+        function setFuelLevel(level) {
+            appState.startingFuel = level;
+            saveState();
+            renderFuelButtons();
+        }
+
+        function renderFuelButtons() {
+            document.querySelectorAll('.fuel-btn').forEach(btn => {
+                const lvl = btn.getAttribute('data-fuel');
+                if (lvl === appState.startingFuel) {
+                    if (lvl === 'Low') {
+                        btn.className = 'fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-red-600 bg-red-600 text-white shadow-sm transition';
+                    } else {
+                        btn.className = 'fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-forest-900 bg-forest-900 text-white shadow-sm transition';
+                    }
+                } else {
+                    btn.className = 'fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 transition';
+                }
+            });
+        }
+
+        function appendQuickTag(tag) {
+            const area = document.getElementById('shop-maintenance-notes');
+            if (!area) return;
+            const current = area.value.trim();
+            const prefix = current ? `${current}\n` : '';
+            area.value = `${prefix}[${tag}]: `;
+            appState.shopNotes = area.value;
+            saveState();
+            area.focus();
+        }
+
+        function appendRigIssueTag() {
+            const rig = getSelectedVehicle();
+            appendQuickTag(`${rig.nickname} (${rig.model}) Issue`);
+        }
+
+        function appendSummaryTag(tag) {
+            const area = document.getElementById('shift-summary-notes');
+            if (!area) return;
+            const current = area.value.trim();
+            const prefix = current ? `${current}\n` : '';
+            area.value = `${prefix}[${tag}]: `;
+            appState.shiftSummary = area.value;
+            saveState();
+            area.focus();
+        }
+
+        // ==========================================
+        // ROLE & PERMISSION SWITCHER
+        // ==========================================
+        function selectUserRole(roleId) {
+            if (!ROLES[roleId]) return;
+            appState.currentRole = roleId;
+            const roleObj = getCurrentRoleObj();
+
+            if (!roleObj.canEditChecklists) {
+                isEditMode = false;
+                editingItemTarget = { category: null, id: null };
+                Object.keys(categoryEditModes).forEach(k => { categoryEditModes[k] = false; });
+            }
+
+            saveState();
+            renderRoleUI();
+            renderEditModeUI();
+            Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
+            if (appState.activeTab === 'report') {
+                renderArchivedShiftsList();
+            }
+            if (appState.activeTab === 'maintenance_queue') {
+                renderMaintenanceQueue();
+            }
+            updateDashboardMetrics();
+            showToast(`Switched role to ${roleObj.label}`, 'success');
+        }
+
+        function renderRoleUI() {
+            const roleObj = getCurrentRoleObj();
+            document.querySelectorAll('.role-btn').forEach(btn => {
+                const rId = btn.getAttribute('data-role');
+                if (rId === appState.currentRole) {
+                    btn.className = 'role-btn min-h-[48px] px-2 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-amber-300 bg-safety-orange text-white shadow-md transition flex flex-col items-center justify-center text-center';
+                } else {
+                    btn.className = 'role-btn min-h-[48px] px-2 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-forest-700 bg-forest-900/90 hover:bg-forest-800 text-emerald-100 transition flex flex-col items-center justify-center text-center';
+                }
+            });
+
+            const badge = document.getElementById('role-permission-badge');
+            if (badge) badge.textContent = roleObj.badgeText;
+
+            const filterText = document.getElementById('role-filter-text-morning');
+            if (filterText) filterText.textContent = roleObj.filterDescription;
+
+            // Show/hide Edit Checklists toolbars based on role permission
+            ['morning', 'eod'].forEach(phase => {
+                const toolbar = document.getElementById(`edit-toolbar-${phase}`);
+                if (toolbar) {
+                    if (roleObj.canEditChecklists) {
+                        toolbar.classList.remove('hidden');
+                    } else {
+                        toolbar.classList.add('hidden');
+                    }
+                }
+            });
+
+            // Show/hide category Edit Items buttons
+            ['ppe', 'equipment'].forEach(cat => {
+                const catBtn = document.getElementById(`btn-edit-cat-${cat}`);
+                if (catBtn) {
+                    if (roleObj.canEditChecklists) {
+                        catBtn.classList.remove('hidden');
+                        catBtn.classList.add('flex');
+                    } else {
+                        catBtn.classList.add('hidden');
+                        catBtn.classList.remove('flex');
+                    }
+                }
+            });
+
+            // Maintenance Queue role notice
+            const maintNoticeText = document.getElementById('maint-role-notice-text');
+            const switchMaintBtn = document.getElementById('btn-quick-switch-maint');
+            if (maintNoticeText && switchMaintBtn) {
+                if (roleObj.canResolveMaintenance) {
+                    maintNoticeText.innerHTML = `Signed in as <strong>Maintenance Manager</strong> — you can resolve issues and log repair notes.`;
+                    switchMaintBtn.classList.add('hidden');
+                } else {
+                    maintNoticeText.innerHTML = `Signed in as <strong>${escapeHtml(roleObj.label)}</strong> (View-Only). Switch to <strong>Maint. Mgr</strong> to resolve issues.`;
+                    switchMaintBtn.classList.remove('hidden');
+                }
+            }
+        }
+
+        // ==========================================
+        // FLEET VEHICLE SELECTOR & TAILORING
+        // ==========================================
+        function selectFleetVehicle(vehicleId) {
+            if (appState.vehicleId === vehicleId) return;
+
+            // Save current rig's checklist state before switching
+            appState.rigChecklists[appState.vehicleId] = appState.checklists;
+            appState.vehicleId = vehicleId;
+
+            if (appState.rigChecklists[vehicleId]) {
+                appState.checklists = mergeRoleMetadata(appState.rigChecklists[vehicleId], vehicleId);
+            } else {
+                appState.checklists = buildFactoryChecklists(vehicleId);
+            }
+
+            editingItemTarget = { category: null, id: null };
+            saveState();
+            renderFleetUI();
+            Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
+            updateDashboardMetrics();
+
+            const rig = getSelectedVehicle();
+            showToast(`Rig set to ${rig.fullLabel}`, 'success');
+        }
+
+        function renderFleetUI() {
+            const grid = document.getElementById('fleet-selector-grid');
+            const selectedRig = getSelectedVehicle();
+
+            if (grid) {
+                grid.innerHTML = '';
+                FLEET_VEHICLES.forEach(rig => {
+                    const isSelected = rig.id === appState.vehicleId;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.onclick = () => selectFleetVehicle(rig.id);
+
+                    btn.className = isSelected
+                        ? 'min-h-[56px] p-2.5 rounded-xl bg-safety-orange text-white border-2 border-amber-300 shadow-md flex flex-col items-start justify-center text-left transition transform scale-[1.01]'
+                        : 'min-h-[56px] p-2.5 rounded-xl bg-forest-950/90 hover:bg-forest-800 text-emerald-100 border-2 border-forest-700 flex flex-col items-start justify-center text-left transition';
+
+                    btn.innerHTML = `
+                        <div class="w-full flex items-center justify-between gap-1">
+                            <span class="font-extrabold text-sm tracking-tight leading-none">${escapeHtml(rig.nickname)}</span>
+                            ${isSelected ? '<span class="w-2.5 h-2.5 rounded-full bg-white shrink-0"></span>' : ''}
+                        </div>
+                        <span class="text-[10px] font-mono mt-1 leading-tight ${isSelected ? 'text-orange-100 font-bold' : 'text-emerald-300/80'}">${escapeHtml(rig.model)}</span>
+                    `;
+                    grid.appendChild(btn);
+                });
+            }
+
+            const headerBadge = document.getElementById('header-vehicle-badge');
+            if (headerBadge) {
+                headerBadge.textContent = `${selectedRig.model} • ${selectedRig.fuelType}`;
+            }
+
+            const pretripNick = document.getElementById('pretrip-rig-nickname');
+            const pretripModel = document.getElementById('pretrip-rig-model');
+            const pretripSpecs = document.getElementById('pretrip-rig-specs');
+            if (pretripNick) pretripNick.textContent = selectedRig.nickname.toUpperCase();
+            if (pretripModel) pretripModel.textContent = selectedRig.model;
+            if (pretripSpecs) pretripSpecs.textContent = `${selectedRig.specs} • Tailored Checks Active`;
+
+            const refuelPill = document.getElementById('refuel-rig-pill');
+            if (refuelPill) {
+                refuelPill.textContent = `${selectedRig.nickname} • ${selectedRig.fuelType}`;
+            }
+
+            const shopRigBadge = document.getElementById('shop-log-rig-badge');
+            if (shopRigBadge) {
+                shopRigBadge.textContent = `Rig: ${selectedRig.nickname}`;
+            }
+            const rigTagBtn = document.getElementById('btn-quicktag-rig');
+            if (rigTagBtn) {
+                rigTagBtn.textContent = `+ ${selectedRig.nickname} Issue`;
+            }
+        }
+
+        // ==========================================
+        // LIVE CLOCK & TIME UTILITIES
+        // ==========================================
+        function startLiveClock() {
+            const updateClock = () => {
+                const now = new Date();
+                const dateOptions = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
+                const dateEl = document.getElementById('live-date-display');
+                const clockEl = document.getElementById('live-clock-display');
+                if (dateEl) dateEl.textContent = now.toLocaleDateString('en-US', dateOptions);
+                if (clockEl) clockEl.textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            };
+            updateClock();
+            setInterval(updateClock, 15000);
+        }
+
+        function getCurrentTime24() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        function formatTime12(time24) {
+            if (!time24) return '';
+            const [hStr, mStr] = time24.split(':');
+            let h = parseInt(hStr, 10);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            return `${String(h).padStart(2, '0')}:${mStr} ${ampm}`;
+        }
+
+        function calculateShiftDuration(inTime, outTime) {
+            if (!inTime) return '--h --m';
+            const [inH, inM] = inTime.split(':').map(Number);
+            let endH, endM;
+            if (outTime) {
+                [endH, endM] = outTime.split(':').map(Number);
+            } else {
+                const now = new Date();
+                endH = now.getHours();
+                endM = now.getMinutes();
+            }
+            let diffMins = (endH * 60 + endM) - (inH * 60 + inM);
+            if (diffMins < 0) diffMins += 24 * 60;
+            const hrs = Math.floor(diffMins / 60);
+            const mins = diffMins % 60;
+            return `${hrs}h ${mins}m`;
+        }
+
+        // ==========================================
+        // GUSTO TIME TRACKING ACTIONS
+        // ==========================================
+        function handleGustoClockIn() {
+            window.open('https://app.gusto.com', '_blank', 'noopener,noreferrer');
+            if (!appState.clockInTime) {
+                appState.clockInTime = getCurrentTime24();
+            }
+            saveState();
+            renderTimeTrackingUI();
+            showToast(`Gusto opened & Clock-In logged at ${formatTime12(appState.clockInTime)}`, 'success');
+        }
+
+        function confirmLocalClockIn() {
+            appState.clockInTime = getCurrentTime24();
+            saveState();
+            renderTimeTrackingUI();
+            showToast(`Clock-In time set to ${formatTime12(appState.clockInTime)}`, 'success');
+        }
+
+        function updateManualClockIn(val) {
+            appState.clockInTime = val;
+            saveState();
+            renderTimeTrackingUI();
+        }
+
+        function handleGustoClockOut() {
+            window.open('https://app.gusto.com', '_blank', 'noopener,noreferrer');
+            if (!appState.clockOutTime) {
+                appState.clockOutTime = getCurrentTime24();
+            }
+            saveState();
+            renderTimeTrackingUI();
+            showToast(`Gusto opened & Clock-Out logged at ${formatTime12(appState.clockOutTime)}`, 'success');
+        }
+
+        function confirmLocalClockOut() {
+            appState.clockOutTime = getCurrentTime24();
+            saveState();
+            renderTimeTrackingUI();
+            showToast(`Clock-Out time set to ${formatTime12(appState.clockOutTime)}`, 'success');
+        }
+
+        function updateManualClockOut(val) {
+            appState.clockOutTime = val;
+            saveState();
+            renderTimeTrackingUI();
+        }
+
+        function renderTimeTrackingUI() {
+            const inInput = document.getElementById('manual-clock-in');
+            const inPill = document.getElementById('clock-in-status-pill');
+            const inBanner = document.getElementById('clock-in-banner');
+            const inBannerText = document.getElementById('clock-in-banner-text');
+
+            if (inInput) inInput.value = appState.clockInTime || '';
+            if (inPill && inBanner && inBannerText) {
+                if (appState.clockInTime) {
+                    inPill.textContent = 'Clocked In';
+                    inPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-400';
+                    inBanner.classList.remove('hidden');
+                    inBannerText.textContent = `Clocked in at ${formatTime12(appState.clockInTime)}`;
+                } else {
+                    inPill.textContent = 'Pending Clock-In';
+                    inPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-100 text-amber-800 border border-amber-300';
+                    inBanner.classList.add('hidden');
+                }
+            }
+
+            const outInput = document.getElementById('manual-clock-out');
+            const outPill = document.getElementById('clock-out-status-pill');
+            const outBanner = document.getElementById('clock-out-banner');
+            const outBannerText = document.getElementById('clock-out-banner-text');
+
+            if (outInput) outInput.value = appState.clockOutTime || '';
+            if (outPill && outBanner && outBannerText) {
+                if (appState.clockOutTime) {
+                    outPill.textContent = 'Clocked Out';
+                    outPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-400';
+                    outBanner.classList.remove('hidden');
+                    outBannerText.textContent = `Clocked out at ${formatTime12(appState.clockOutTime)} (Total: ${calculateShiftDuration(appState.clockInTime, appState.clockOutTime)})`;
+                } else {
+                    outPill.textContent = appState.clockInTime ? 'On The Clock' : 'Not Started';
+                    outPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700';
+                    outBanner.classList.add('hidden');
+                }
+            }
+        }
+
+        // ==========================================
+        // CHECKLIST EDIT MODE & CATEGORY EDITING
+        // ==========================================
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            if (!isEditMode) {
+                editingItemTarget = { category: null, id: null };
+                Object.keys(categoryEditModes).forEach(k => { categoryEditModes[k] = false; });
+            }
+            renderEditModeUI();
+            Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
+        }
+
+        function toggleCategoryEditMode(category) {
+            categoryEditModes[category] = !categoryEditModes[category];
+            if (!categoryEditModes[category] && editingItemTarget.category === category) {
+                editingItemTarget = { category: null, id: null };
+            }
+            renderEditModeUI();
+            renderChecklistCategory(category);
+        }
+
+        function renderEditModeUI() {
+            ['morning', 'eod'].forEach(phase => {
+                const btn = document.getElementById(`btn-edit-mode-${phase}`);
+                const banner = document.getElementById(`edit-banner-${phase}`);
+                const sub = document.getElementById(`edit-subtitle-${phase}`);
+                if (!btn || !banner) return;
+
+                if (isEditMode) {
+                    btn.className = 'min-h-[48px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm uppercase tracking-wider border-2 border-amber-300 flex items-center gap-2 shadow-md transition';
+                    btn.innerHTML = `
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        <span>Done Editing</span>
+                    `;
+                    banner.classList.remove('hidden');
+                    if (sub) sub.textContent = 'Tap any item to rename, reorder, or delete';
+                } else {
+                    btn.className = 'min-h-[48px] px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider border-2 border-slate-500 flex items-center gap-2 transition';
+                    btn.innerHTML = `
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                        <span>Edit Checklists</span>
+                    `;
+                    banner.classList.add('hidden');
+                    if (sub) sub.textContent = 'Edit text, reorder, or remove items';
+                }
+            });
+
+            // Per-category edit buttons (PPE & Field Equipment & Tools)
+            ['ppe', 'equipment'].forEach(cat => {
+                const catBtn = document.getElementById(`btn-edit-cat-${cat}`);
+                if (!catBtn) return;
+                const active = isCategoryEditable(cat);
+                if (active) {
+                    catBtn.className = 'min-h-[38px] px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider border border-amber-600 flex items-center gap-1.5 shadow-sm transition';
+                    catBtn.innerHTML = `
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        <span>Done</span>
+                    `;
+                } else {
+                    catBtn.className = 'min-h-[38px] px-3 py-1 rounded-lg bg-slate-200 hover:bg-amber-100 text-slate-800 hover:text-amber-950 font-extrabold text-xs uppercase tracking-wider border border-slate-300 flex items-center gap-1.5 transition';
+                    catBtn.innerHTML = `
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                        <span>Edit Items</span>
+                    `;
+                }
+            });
+        }
+
+        function startEditingItem(category, id) {
+            editingItemTarget = { category, id };
+            renderChecklistCategory(category);
+            const inp = document.getElementById(`edit-item-input-${id}`);
+            if (inp) {
+                inp.focus();
+                inp.setSelectionRange(inp.value.length, inp.value.length);
+            }
+        }
+
+        function cancelEditingItem(category) {
+            editingItemTarget = { category: null, id: null };
+            renderChecklistCategory(category);
+        }
+
+        function saveEditedItem(category, id) {
+            const inp = document.getElementById(`edit-item-input-${id}`);
+            if (!inp) return;
+            const newText = inp.value.trim();
+            if (!newText) {
+                showToast('Checklist item text cannot be empty', 'warning');
+                return;
+            }
+            const item = (appState.checklists[category] || []).find(i => i.id === id);
+            if (item) {
+                item.text = newText;
+            }
+            editingItemTarget = { category: null, id: null };
+            saveState();
+            renderChecklistCategory(category);
+            showToast('Checklist item updated', 'success');
+        }
+
+        function moveChecklistItem(category, index, direction) {
+            const list = appState.checklists[category];
+            if (!list) return;
+            const targetIndex = index + direction;
+            if (targetIndex < 0 || targetIndex >= list.length) return;
+
+            const temp = list[index];
+            list[index] = list[targetIndex];
+            list[targetIndex] = temp;
+
+            saveState();
+            renderChecklistCategory(category);
+        }
+
+        function deleteChecklistItem(category, id) {
+            const list = appState.checklists[category];
+            if (!list) return;
+            appState.checklists[category] = list.filter(i => i.id !== id);
+            if (editingItemTarget.id === id) {
+                editingItemTarget = { category: null, id: null };
+            }
+            saveState();
+            renderChecklistCategory(category);
+            showToast('Checklist item removed', 'info');
+        }
+
+        function promptRestoreDefaultChecklists() {
+            const rig = getSelectedVehicle();
+            openConfirmModal(
+                `Restore Default Checklists for ${rig.nickname}?`,
+                `This will reset all checklists for ${rig.fullLabel} back to the original factory items and remove custom edits for this rig.`,
+                () => {
+                    appState.checklists = buildFactoryChecklists(appState.vehicleId);
+                    appState.rigChecklists[appState.vehicleId] = appState.checklists;
+                    editingItemTarget = { category: null, id: null };
+                    saveState();
+                    Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
+                    showToast(`Restored default checklists for ${rig.nickname}`, 'success');
+                }
+            );
+        }
+
+        // ==========================================
+        // CHECKLIST RENDERING & INTERACTIONS
+        // ==========================================
+        function renderAll() {
+            renderRoleUI();
+            renderCrewDropdown();
+            renderFleetUI();
+            renderTimeTrackingUI();
+            renderFuelButtons();
+            renderEditModeUI();
+            Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
+            switchTab(appState.activeTab);
+            updateDashboardMetrics();
+        }
+
+        function renderChecklistCategory(category) {
+            const container = document.getElementById(`list-${category}`);
+            if (!container) return;
+
+            const allItems = appState.checklists[category] || [];
+            const visibleItems = allItems.filter(isItemVisibleForCurrentRole);
+            const catEditable = isCategoryEditable(category);
+            container.innerHTML = '';
+
+            if (visibleItems.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'p-4 rounded-xl border-2 border-dashed border-slate-300 text-center text-xs font-bold text-slate-500';
+                emptyDiv.textContent = 'No checklist items assigned to your current role in this section.';
+                container.appendChild(emptyDiv);
+                return;
+            }
+
+            visibleItems.forEach((item) => {
+                const actualIndex = allItems.findIndex(i => i.id === item.id);
+                const hasFlag = item.flagNote && item.flagNote.trim().length > 0;
+                const isEditingThis = editingItemTarget.category === category && editingItemTarget.id === item.id;
+                const card = document.createElement('div');
+
+                let borderClass = 'border-slate-300 bg-white';
+                if (catEditable) {
+                    borderClass = 'border-amber-400 bg-amber-50/30';
+                } else if (hasFlag) {
+                    borderClass = 'border-amber-500 bg-amber-50/70';
+                } else if (item.checked) {
+                    borderClass = 'border-emerald-500 bg-emerald-50/60';
+                } else if (item.rigSpecific) {
+                    borderClass = 'border-forest-700 bg-emerald-50/25';
+                }
+
+                card.className = `check-card rounded-xl border-2 ${borderClass} p-3 flex items-start justify-between gap-2.5 shadow-sm`;
+
+                // EDIT MODE VIEW FOR THIS ITEM
+                if (catEditable) {
+                    if (isEditingThis) {
+                        const editWrapper = document.createElement('div');
+                        editWrapper.className = 'w-full space-y-2.5';
+                        editWrapper.innerHTML = `
+                            <label class="block text-[10px] font-mono uppercase tracking-wider font-extrabold text-amber-800">Edit Item Text:</label>
+                            <input type="text" id="edit-item-input-${escapeHtml(item.id)}" value="${escapeHtml(item.text)}"
+                                class="w-full min-h-[48px] px-3 py-2 rounded-xl bg-white border-2 border-amber-500 text-slate-900 font-bold text-sm focus:outline-none">
+                            <div class="flex items-center justify-end gap-2">
+                                <button type="button" onclick="cancelEditingItem('${category}')"
+                                    class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs uppercase tracking-wider transition">
+                                    Cancel
+                                </button>
+                                <button type="button" onclick="saveEditedItem('${category}', '${escapeHtml(item.id)}')"
+                                    class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-wider shadow transition">
+                                    Save Text
+                                </button>
+                            </div>
+                        `;
+                        card.appendChild(editWrapper);
+                        container.appendChild(card);
+
+                        const inp = document.getElementById(`edit-item-input-${item.id}`);
+                        if (inp) {
+                            inp.addEventListener('keydown', (e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    saveEditedItem(category, item.id);
+                                } else if (e.key === 'Escape') {
+                                    cancelEditingItem(category);
+                                }
+                            });
+                        }
+                        return;
+                    }
+
+                    // Edit mode display row (click text to edit + up/down/delete buttons)
+                    const textBtn = document.createElement('button');
+                    textBtn.type = 'button';
+                    textBtn.onclick = () => startEditingItem(category, item.id);
+                    textBtn.className = 'flex-1 min-h-[48px] flex items-center gap-2.5 text-left pr-1 focus:outline-none group';
+                    textBtn.innerHTML = `
+                        <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 border border-amber-300 flex items-center justify-center shrink-0 group-hover:bg-amber-200">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                        </span>
+                        <span class="flex-1 text-sm sm:text-base font-bold text-slate-900 leading-snug group-hover:text-amber-900">${escapeHtml(item.text)}</span>
+                    `;
+
+                    const editActions = document.createElement('div');
+                    editActions.className = 'flex items-center gap-1 shrink-0';
+
+                    const upBtn = document.createElement('button');
+                    upBtn.type = 'button';
+                    upBtn.disabled = actualIndex <= 0;
+                    upBtn.onclick = () => moveChecklistItem(category, actualIndex, -1);
+                    upBtn.title = 'Move Up';
+                    upBtn.className = actualIndex <= 0
+                        ? 'min-w-[40px] min-h-[48px] rounded-xl bg-slate-100 text-slate-300 border border-slate-200 flex items-center justify-center cursor-not-allowed'
+                        : 'min-w-[40px] min-h-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center transition';
+                    upBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>`;
+
+                    const downBtn = document.createElement('button');
+                    downBtn.type = 'button';
+                    downBtn.disabled = actualIndex === allItems.length - 1;
+                    downBtn.onclick = () => moveChecklistItem(category, actualIndex, 1);
+                    downBtn.title = 'Move Down';
+                    downBtn.className = actualIndex === allItems.length - 1
+                        ? 'min-w-[40px] min-h-[48px] rounded-xl bg-slate-100 text-slate-300 border border-slate-200 flex items-center justify-center cursor-not-allowed'
+                        : 'min-w-[40px] min-h-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center transition';
+                    downBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>`;
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.onclick = () => deleteChecklistItem(category, item.id);
+                    delBtn.title = 'Delete Item';
+                    delBtn.className = 'min-w-[44px] min-h-[48px] px-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-300 flex flex-col items-center justify-center transition';
+                    delBtn.innerHTML = `
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        <span class="text-[9px] font-extrabold uppercase mt-0.5">Del</span>
+                    `;
+
+                    editActions.appendChild(upBtn);
+                    editActions.appendChild(downBtn);
+                    editActions.appendChild(delBtn);
+
+                    card.appendChild(textBtn);
+                    card.appendChild(editActions);
+                    container.appendChild(card);
+                    return;
+                }
+
+                // STANDARD FIELD CHECKBOX VIEW
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.onclick = () => toggleChecklistItem(category, item.id);
+                toggleBtn.className = 'flex-1 min-h-[48px] flex items-start gap-3 text-left focus:outline-none';
+
+                const boxHtml = item.checked
+                    ? `<div class="w-7 h-7 mt-0.5 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                       </div>`
+                    : `<div class="w-7 h-7 mt-0.5 rounded-lg border-2 border-slate-400 bg-white shrink-0"></div>`;
+
+                const textClass = item.checked ? 'text-slate-600 line-through font-semibold' : 'text-slate-900 font-bold';
+                const rolePillHtml = item.roleBadge
+                    ? `<span class="inline-block mr-1.5 px-2 py-0.5 rounded bg-forest-900 text-emerald-200 font-mono text-[10px] font-extrabold uppercase align-middle">${escapeHtml(item.roleBadge)}</span>`
+                    : '';
+                const flagBannerHtml = hasFlag
+                    ? `<div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-200/90 text-amber-950 text-xs font-extrabold border border-amber-400">
+                         <span>⚠️ FLAG (Sent to Maint. Queue): ${escapeHtml(item.flagNote)}</span>
+                       </div>`
+                    : '';
+
+                toggleBtn.innerHTML = `
+                    ${boxHtml}
+                    <div class="flex-1 pt-0.5">
+                        <span class="block text-sm sm:text-base leading-snug ${textClass}">${rolePillHtml}${escapeHtml(item.text)}</span>
+                        ${flagBannerHtml}
+                    </div>
+                `;
+
+                const actionsDiv = document.createElement('div');
+                actionsDiv.className = 'flex items-center gap-1.5 shrink-0';
+
+                const flagBtn = document.createElement('button');
+                flagBtn.type = 'button';
+                flagBtn.onclick = () => openFlagModal(category, item.id);
+                flagBtn.title = 'Flag Issue';
+                flagBtn.className = hasFlag
+                    ? 'min-w-[48px] min-h-[48px] px-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex flex-col items-center justify-center shadow-sm'
+                    : 'min-w-[48px] min-h-[48px] px-2.5 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-800 border border-slate-300 text-xs font-bold flex flex-col items-center justify-center transition';
+                flagBtn.innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/>
+                    </svg>
+                    <span class="text-[10px] uppercase mt-0.5">${hasFlag ? 'Edit' : 'Flag'}</span>
+                `;
+                actionsDiv.appendChild(flagBtn);
+
+                if (item.custom) {
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.onclick = () => removeCustomItem(category, item.id);
+                    delBtn.title = 'Remove Custom Item';
+                    delBtn.className = 'min-w-[44px] min-h-[48px] rounded-xl bg-slate-100 hover:bg-red-100 text-slate-500 hover:text-red-700 border border-slate-300 flex items-center justify-center transition';
+                    delBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>`;
+                    actionsDiv.appendChild(delBtn);
+                }
+
+                card.appendChild(toggleBtn);
+                card.appendChild(actionsDiv);
+                container.appendChild(card);
+            });
+        }
+
+        function toggleChecklistItem(category, id) {
+            const list = appState.checklists[category];
+            const item = list.find(i => i.id === id);
+            if (item) {
+                item.checked = !item.checked;
+                saveState();
+                renderChecklistCategory(category);
+            }
+        }
+
+        function addCustomItem(category) {
+            const input = document.getElementById(`add-input-${category}`);
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) return;
+
+            const newItem = {
+                id: `custom-${Date.now()}`,
+                text: text,
+                checked: false,
+                flagNote: '',
+                custom: true,
+                roles: ['crew', 'boss', 'maintenance']
+            };
+            appState.checklists[category].push(newItem);
+            input.value = '';
+            saveState();
+            renderChecklistCategory(category);
+            showToast('Added checklist item', 'success');
+        }
+
+        function removeCustomItem(category, id) {
+            appState.checklists[category] = appState.checklists[category].filter(i => i.id !== id);
+            saveState();
+            renderChecklistCategory(category);
+            showToast('Custom item removed', 'info');
+        }
+
+        // ==========================================
+        // FLAG ISSUE MODAL & MAINTENANCE QUEUE SYNC
+        // ==========================================
+        const CATEGORY_LABELS = {
+            ppe: 'PPE Check',
+            equipment: 'Field Gear & Tools',
+            vehicle: 'Vehicle Pre-Trip',
+            cleanup: 'Site Clean-Up & Biosecurity',
+            refuel: 'Refueling & Fluids',
+            maintenance: 'Equipment Org & Maint'
+        };
+
+        function openFlagModal(category, id) {
+            const item = appState.checklists[category].find(i => i.id === id);
+            if (!item) return;
+
+            activeFlagTarget = { category, id };
+            document.getElementById('flag-item-label').textContent = item.text;
+            document.getElementById('flag-note-input').value = item.flagNote || '';
+
+            const modal = document.getElementById('flag-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('flag-note-input').focus(), 50);
+        }
+
+        function closeFlagModal() {
+            const modal = document.getElementById('flag-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeFlagTarget = { category: null, id: null };
+        }
+
+        function saveFlagNote() {
+            const { category, id } = activeFlagTarget;
+            if (!category || !id) return;
+
+            const note = document.getElementById('flag-note-input').value.trim();
+            const item = appState.checklists[category].find(i => i.id === id);
+            if (item) {
+                item.flagNote = note;
+                upsertMaintenanceIssueFromFlag(category, item, note);
+                saveState();
+                renderChecklistCategory(category);
+                showToast(note ? 'Issue flagged & added to Maintenance Queue' : 'Flag cleared', note ? 'warning' : 'info');
+            }
+            closeFlagModal();
+        }
+
+        function clearFlagNote() {
+            document.getElementById('flag-note-input').value = '';
+            saveFlagNote();
+        }
+
+        function upsertMaintenanceIssueFromFlag(category, item, note) {
+            const rig = getSelectedVehicle();
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const existingOpenIdx = appState.maintenanceIssues.findIndex(
+                iss => iss.status === 'open' && iss.rigId === rig.id && iss.itemId === item.id
+            );
+
+            if (!note) {
+                if (existingOpenIdx !== -1) {
+                    appState.maintenanceIssues.splice(existingOpenIdx, 1);
+                }
+                return;
+            }
+
+            const issuePayload = {
+                id: existingOpenIdx !== -1 ? appState.maintenanceIssues[existingOpenIdx].id : `iss-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                createdAt: now.toISOString(),
+                dateStr: dateStr,
+                rigId: rig.id,
+                rigLabel: rig.fullLabel,
+                categoryLabel: CATEGORY_LABELS[category] || category,
+                itemId: item.id,
+                itemText: item.text,
+                description: note,
+                reportedBy: appState.crew.trim() || getCurrentRoleObj().label,
+                status: 'open',
+                resolvedAt: '',
+                resolvedBy: '',
+                resolutionNote: ''
+            };
+
+            if (existingOpenIdx !== -1) {
+                appState.maintenanceIssues[existingOpenIdx] = issuePayload;
+            } else {
+                appState.maintenanceIssues.unshift(issuePayload);
+            }
+        }
+
+        function syncShopNotesToMaintenanceQueue() {
+            const notes = (appState.shopNotes || '').trim();
+            if (!notes) return;
+            const rig = getSelectedVehicle();
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            const existingIdx = appState.maintenanceIssues.findIndex(
+                iss => iss.status === 'open' && iss.itemId === 'shop-log-notes' && iss.rigId === rig.id && iss.dateStr === dateStr
+            );
+
+            const payload = {
+                id: existingIdx !== -1 ? appState.maintenanceIssues[existingIdx].id : `iss-shop-${Date.now()}`,
+                createdAt: now.toISOString(),
+                dateStr: dateStr,
+                rigId: rig.id,
+                rigLabel: rig.fullLabel,
+                categoryLabel: 'Shop Maintenance Log',
+                itemId: 'shop-log-notes',
+                itemText: 'Shop Manager Maintenance Log Entry',
+                description: notes,
+                reportedBy: appState.crew.trim() || getCurrentRoleObj().label,
+                status: 'open',
+                resolvedAt: '',
+                resolvedBy: '',
+                resolutionNote: ''
+            };
+
+            if (existingIdx !== -1) {
+                appState.maintenanceIssues[existingIdx] = payload;
+            } else {
+                appState.maintenanceIssues.unshift(payload);
+            }
+            saveState();
+        }
+
+        function setMaintenanceFilter(filter) {
+            maintenanceFilter = filter;
+            const openBtn = document.getElementById('btn-maint-filter-open');
+            const resBtn = document.getElementById('btn-maint-filter-resolved');
+            if (openBtn && resBtn) {
+                if (filter === 'open') {
+                    openBtn.className = 'min-h-[48px] rounded-xl font-extrabold text-sm bg-forest-900 text-white border-2 border-forest-950 shadow-sm transition';
+                    resBtn.className = 'min-h-[48px] rounded-xl font-extrabold text-sm bg-slate-200 text-slate-800 border-2 border-slate-300 hover:bg-slate-300 transition';
+                } else {
+                    resBtn.className = 'min-h-[48px] rounded-xl font-extrabold text-sm bg-forest-900 text-white border-2 border-forest-950 shadow-sm transition';
+                    openBtn.className = 'min-h-[48px] rounded-xl font-extrabold text-sm bg-slate-200 text-slate-800 border-2 border-slate-300 hover:bg-slate-300 transition';
+                }
+            }
+            renderMaintenanceQueue();
+        }
+
+        function renderMaintenanceQueue() {
+            const container = document.getElementById('maintenance-issues-list');
+            if (!container) return;
+
+            const roleObj = getCurrentRoleObj();
+            const openIssues = appState.maintenanceIssues.filter(i => i.status === 'open');
+            const resolvedIssues = appState.maintenanceIssues.filter(i => i.status === 'resolved');
+
+            const openPill = document.getElementById('maint-open-count-pill');
+            const resPill = document.getElementById('maint-resolved-count-pill');
+            if (openPill) openPill.textContent = `${openIssues.length} Open ${openIssues.length === 1 ? 'Issue' : 'Issues'}`;
+            if (resPill) resPill.textContent = `${resolvedIssues.length} Resolved`;
+
+            const listToShow = maintenanceFilter === 'open' ? openIssues : resolvedIssues;
+            container.innerHTML = '';
+
+            if (listToShow.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'p-6 rounded-xl border-2 border-dashed border-slate-300 bg-white text-center text-sm font-bold text-slate-500';
+                empty.textContent = maintenanceFilter === 'open'
+                    ? 'No open maintenance issues! All flagged items have been resolved.'
+                    : 'No resolved maintenance issues in history yet.';
+                container.appendChild(empty);
+                return;
+            }
+
+            listToShow.forEach(issue => {
+                const card = document.createElement('div');
+                const isOpen = issue.status === 'open';
+                card.className = isOpen
+                    ? 'rounded-xl border-2 border-amber-500 bg-white p-4 shadow-sm space-y-3'
+                    : 'rounded-xl border-2 border-emerald-400 bg-emerald-50/40 p-4 shadow-sm space-y-2.5';
+
+                const headerHtml = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-md font-mono font-extrabold text-xs uppercase ${isOpen ? 'bg-amber-500 text-slate-950' : 'bg-emerald-600 text-white'}">
+                                ${isOpen ? 'OPEN ISSUE' : 'RESOLVED'}
+                            </span>
+                            <span class="font-extrabold text-sm text-slate-900">${escapeHtml(issue.rigLabel)}</span>
+                        </div>
+                        <span class="text-xs font-mono text-slate-500">${escapeHtml(issue.dateStr)} • By ${escapeHtml(issue.reportedBy)}</span>
+                    </div>
+                    <div class="bg-slate-100 p-2.5 rounded-lg border border-slate-200">
+                        <span class="block text-[11px] font-mono uppercase font-bold text-slate-500">${escapeHtml(issue.categoryLabel)} — ${escapeHtml(issue.itemText)}</span>
+                        <p class="text-sm sm:text-base font-extrabold text-slate-900 mt-1 whitespace-pre-wrap">${escapeHtml(issue.description)}</p>
+                    </div>
+                `;
+
+                card.innerHTML = headerHtml;
+
+                if (isOpen) {
+                    if (roleObj.canResolveMaintenance) {
+                        const actionBox = document.createElement('div');
+                        actionBox.className = 'pt-2 border-t border-slate-200 flex flex-col sm:flex-row gap-2';
+                        actionBox.innerHTML = `
+                            <input type="text" id="resolve-note-${escapeHtml(issue.id)}" placeholder="Enter repair / resolution note (e.g., Replaced bar & chain, topped DEF)..."
+                                class="flex-1 min-h-[48px] px-3 rounded-xl bg-slate-50 border-2 border-slate-300 text-sm font-semibold focus:border-emerald-600 focus:outline-none">
+                            <button type="button" onclick="resolveMaintenanceIssue('${escapeHtml(issue.id)}')"
+                                class="min-h-[48px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow flex items-center justify-center gap-1.5 shrink-0 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                <span>Mark Resolved</span>
+                            </button>
+                        `;
+                        card.appendChild(actionBox);
+                    }
+                } else {
+                    const resolvedMeta = document.createElement('div');
+                    resolvedMeta.className = 'text-xs font-bold text-emerald-900 bg-emerald-100/80 px-3 py-2 rounded-lg border border-emerald-300';
+                    resolvedMeta.textContent = `Resolved by ${issue.resolvedBy} on ${issue.resolvedAt}${issue.resolutionNote ? ` — "${issue.resolutionNote}"` : ''}`;
+                    card.appendChild(resolvedMeta);
+                }
+
+                container.appendChild(card);
+            });
+        }
+
+        function resolveMaintenanceIssue(issueId) {
+            if (!getCurrentRoleObj().canResolveMaintenance) {
+                showToast('Only Maintenance Manager role can resolve issues', 'warning');
+                return;
+            }
+            const issue = appState.maintenanceIssues.find(i => i.id === issueId);
+            if (!issue) return;
+
+            const noteInp = document.getElementById(`resolve-note-${issueId}`);
+            const resNote = noteInp ? noteInp.value.trim() : '';
+            const now = new Date();
+
+            issue.status = 'resolved';
+            issue.resolvedBy = appState.crew.trim() || 'Maintenance Manager';
+            issue.resolvedAt = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            issue.resolutionNote = resNote || 'Inspected & repaired';
+
+            // Clear active flag on current checklist item if it matches
+            Object.keys(appState.checklists).forEach(cat => {
+                appState.checklists[cat].forEach(item => {
+                    if (item.id === issue.itemId && appState.vehicleId === issue.rigId) {
+                        item.flagNote = '';
+                    }
+                });
+            });
+
+            saveState();
+            Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
+            renderMaintenanceQueue();
+            showToast('Maintenance issue marked as resolved!', 'success');
+        }
+
+        // ==========================================
+        // CHECKLIST ARCHIVING & FIELD BOSS REVIEW
+        // ==========================================
+        function archiveCurrentShift() {
+            if (appState.shopNotes.trim()) {
+                syncShopNotesToMaintenanceQueue();
+            }
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            const rig = getSelectedVehicle();
+            const roleObj = getCurrentRoleObj();
+
+            let totalVisible = 0;
+            let doneVisible = 0;
+            const flaggedItems = [];
+
+            Object.keys(appState.checklists).forEach(cat => {
+                const items = appState.checklists[cat].filter(isItemVisibleForCurrentRole);
+                totalVisible += items.length;
+                doneVisible += items.filter(i => i.checked).length;
+
+                appState.checklists[cat].forEach(item => {
+                    if (item.flagNote && item.flagNote.trim()) {
+                        flaggedItems.push(`[${CATEGORY_LABELS[cat] || cat}] ${item.text}: ${item.flagNote.trim()}`);
+                    }
+                });
+            });
+
+            const archiveEntry = {
+                id: `arch-${Date.now()}`,
+                archivedAt: `${dateStr} at ${timeStr}`,
+                dateStr: dateStr,
+                crew: appState.crew.trim() || 'Unassigned Crew',
+                roleSubmitted: roleObj.label,
+                client: (appState.client || '').trim() || 'Unspecified Client',
+                project: (appState.project || appState.site || '').trim() || 'Unspecified Project',
+                task: (appState.task || '').trim() || 'Unspecified Task',
+                rigLabel: `${rig.fullLabel} [${rig.fuelType}]`,
+                fuel: appState.startingFuel,
+                clockIn: appState.clockInTime ? formatTime12(appState.clockInTime) : 'Not Logged',
+                clockOut: appState.clockOutTime ? formatTime12(appState.clockOutTime) : 'Active',
+                duration: calculateShiftDuration(appState.clockInTime, appState.clockOutTime),
+                completionSummary: `${doneVisible}/${totalVisible} items checked`,
+                shiftSummary: (appState.shiftSummary || '').trim(),
+                shopNotes: (appState.shopNotes || '').trim(),
+                flaggedItems: flaggedItems,
+                reviewStatus: roleObj.canReviewArchive ? 'reviewed' : 'pending',
+                reviewedBy: roleObj.canReviewArchive ? (appState.crew.trim() || 'Field Boss') : '',
+                reviewedAt: roleObj.canReviewArchive ? `${dateStr} ${timeStr}` : '',
+                reviewNotes: ''
+            };
+
+            appState.archivedShifts.unshift(archiveEntry);
+            saveState();
+            renderArchivedShiftsList();
+            showToast('Shift checklist archived for Field Boss review!', 'success');
+        }
+
+        function renderArchivedShiftsList() {
+            const container = document.getElementById('archived-shifts-list');
+            if (!container) return;
+
+            const roleObj = getCurrentRoleObj();
+            const pendingCount = appState.archivedShifts.filter(a => a.reviewStatus === 'pending').length;
+            const pendingPill = document.getElementById('archive-pending-pill');
+            if (pendingPill) {
+                pendingPill.textContent = `${pendingCount} Pending Review`;
+                pendingPill.className = pendingCount > 0
+                    ? 'px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-400'
+                    : 'px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-900 border border-emerald-400';
+            }
+
+            container.innerHTML = '';
+
+            if (appState.archivedShifts.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'p-6 rounded-xl border-2 border-dashed border-slate-300 bg-white text-center text-sm font-bold text-slate-500';
+                empty.textContent = 'No archived checklists yet. Click "Archive Checklist" above at the end of a shift.';
+                container.appendChild(empty);
+                return;
+            }
+
+            appState.archivedShifts.forEach(entry => {
+                const isReviewed = entry.reviewStatus === 'reviewed';
+                const card = document.createElement('div');
+                card.className = isReviewed
+                    ? 'rounded-xl border-2 border-emerald-500 bg-white p-4 shadow-sm space-y-2.5'
+                    : 'rounded-xl border-2 border-amber-500 bg-amber-50/30 p-4 shadow-sm space-y-3';
+
+                const flagsHtml = entry.flaggedItems && entry.flaggedItems.length > 0
+                    ? `<div class="p-2.5 rounded-lg bg-amber-100 border border-amber-300 text-xs font-bold text-amber-950">
+                         <span class="uppercase block font-extrabold mb-1">Flagged Issues (${entry.flaggedItems.length}):</span>
+                         ${entry.flaggedItems.map(f => `<div>• ${escapeHtml(f)}</div>`).join('')}
+                       </div>`
+                    : '';
+
+                const summaryHtml = entry.shiftSummary
+                    ? `<p class="text-xs sm:text-sm text-slate-700 bg-slate-100 p-2.5 rounded-lg border border-slate-200"><strong class="text-slate-900">Summary:</strong> ${escapeHtml(entry.shiftSummary)}</p>`
+                    : '';
+
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="font-extrabold text-base text-slate-900">${escapeHtml(entry.crew)}</span>
+                            <span class="text-xs font-mono text-slate-500 ml-2">${escapeHtml(entry.archivedAt)}</span>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase ${isReviewed ? 'bg-emerald-600 text-white' : 'bg-amber-400 text-slate-950'}">
+                            ${isReviewed ? '✓ Reviewed by Field Boss' : '⏳ Pending Field Boss Review'}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs font-semibold text-slate-700">
+                        <div><strong>Client / Project:</strong> ${escapeHtml(entry.client)} — ${escapeHtml(entry.project)}</div>
+                        <div><strong>Task:</strong> ${escapeHtml(entry.task)}</div>
+                        <div><strong>Rig:</strong> ${escapeHtml(entry.rigLabel)} (Fuel: ${escapeHtml(entry.fuel)})</div>
+                        <div><strong>Hours:</strong> ${escapeHtml(entry.clockIn)} – ${escapeHtml(entry.clockOut)} (${escapeHtml(entry.duration)}) • ${escapeHtml(entry.completionSummary)}</div>
+                    </div>
+                    ${summaryHtml}
+                    ${flagsHtml}
+                `;
+
+                if (isReviewed) {
+                    const signoffDiv = document.createElement('div');
+                    signoffDiv.className = 'text-xs font-bold text-emerald-900 bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-300';
+                    signoffDiv.textContent = `Approved & signed off by ${entry.reviewedBy} on ${entry.reviewedAt}${entry.reviewNotes ? ` — "${entry.reviewNotes}"` : ''}`;
+                    card.appendChild(signoffDiv);
+                } else if (roleObj.canReviewArchive) {
+                    const reviewBox = document.createElement('div');
+                    reviewBox.className = 'pt-2 border-t border-slate-200 flex flex-col sm:flex-row gap-2';
+                    reviewBox.innerHTML = `
+                        <input type="text" id="boss-note-${escapeHtml(entry.id)}" placeholder="Optional Field Boss review comment..."
+                            class="flex-1 min-h-[48px] px-3 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
+                        <button type="button" onclick="approveArchivedShift('${escapeHtml(entry.id)}')"
+                            class="min-h-[48px] px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow flex items-center justify-center gap-1.5 shrink-0 transition">
+                            <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            <span>Approve & Sign Off</span>
+                        </button>
+                    `;
+                    card.appendChild(reviewBox);
+                }
+
+                container.appendChild(card);
+            });
+        }
+
+        function approveArchivedShift(archiveId) {
+            if (!getCurrentRoleObj().canReviewArchive) {
+                showToast('Switch to Field Boss role to approve archived checklists', 'warning');
+                return;
+            }
+            const entry = appState.archivedShifts.find(a => a.id === archiveId);
+            if (!entry) return;
+
+            const noteInp = document.getElementById(`boss-note-${archiveId}`);
+            const noteVal = noteInp ? noteInp.value.trim() : '';
+            const now = new Date();
+
+            entry.reviewStatus = 'reviewed';
+            entry.reviewedBy = appState.crew.trim() || 'Field Boss';
+            entry.reviewedAt = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            entry.reviewNotes = noteVal;
+
+            saveState();
+            renderArchivedShiftsList();
+            showToast('Archived checklist signed off by Field Boss!', 'success');
+        }
+
+        // ==========================================
+        // NAVIGATION & METRICS
+        // ==========================================
+        function switchTab(tabName) {
+            appState.activeTab = tabName;
+
+            ['morning', 'eod', 'report', 'maintenance_queue'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (!view || !btn) return;
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = 'min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-forest-800 text-white border-2 border-emerald-400 shadow-inner';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'min-h-[52px] rounded-xl px-1.5 py-2 flex flex-col items-center justify-center font-extrabold text-xs sm:text-sm transition bg-slate-800 text-slate-300 hover:bg-slate-700 border-2 border-transparent';
+                }
+            });
+
+            if (tabName === 'report') {
+                renderReportPreview();
+                renderArchivedShiftsList();
+            } else if (tabName === 'maintenance_queue') {
+                renderMaintenanceQueue();
+            }
+            saveState();
+        }
+
+        function updateDashboardMetrics() {
+            const morningCats = ['ppe', 'equipment', 'vehicle'];
+            const eodCats = ['cleanup', 'refuel', 'maintenance'];
+
+            let morningTotal = 0, morningDone = 0;
+            let eodTotal = 0, eodDone = 0;
+            let currentShiftFlags = 0;
+
+            Object.keys(appState.checklists).forEach(cat => {
+                const visibleItems = appState.checklists[cat].filter(isItemVisibleForCurrentRole);
+                const done = visibleItems.filter(i => i.checked).length;
+                const total = visibleItems.length;
+
+                const counterEl = document.getElementById(`count-${cat}`);
+                if (counterEl) counterEl.textContent = `${done}/${total}`;
+
+                appState.checklists[cat].forEach(i => {
+                    if (i.flagNote && i.flagNote.trim().length > 0) currentShiftFlags++;
+                });
+
+                if (morningCats.includes(cat)) {
+                    morningTotal += total;
+                    morningDone += done;
+                } else if (eodCats.includes(cat)) {
+                    eodTotal += total;
+                    eodDone += done;
+                }
+            });
+
+            const totalTasks = morningTotal + eodTotal + 2;
+            const completedTasks = morningDone + eodDone + (appState.clockInTime ? 1 : 0) + (appState.clockOutTime ? 1 : 0);
+            const pct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+            const progText = document.getElementById('overall-progress-text');
+            const progBar = document.getElementById('overall-progress-bar');
+            if (progText) progText.textContent = `${pct}% (${completedTasks}/${totalTasks})`;
+            if (progBar) progBar.style.width = `${pct}%`;
+
+            const badgeMorning = document.getElementById('badge-morning');
+            const badgeEod = document.getElementById('badge-eod');
+            if (badgeMorning) badgeMorning.textContent = `${morningDone}/${morningTotal}`;
+            if (badgeEod) badgeEod.textContent = `${eodDone}/${eodTotal}`;
+
+            const archiveBadge = document.getElementById('badge-archive-count');
+            if (archiveBadge) {
+                const archCount = appState.archivedShifts.length;
+                const pendingReview = appState.archivedShifts.filter(a => a.reviewStatus === 'pending').length;
+                archiveBadge.textContent = pendingReview > 0 ? `${pendingReview} Review` : `${archCount} Saved`;
+            }
+
+            const flagBadge = document.getElementById('badge-issues');
+            const openMaintCount = appState.maintenanceIssues.filter(i => i.status === 'open').length;
+            const totalShopNotes = appState.shopNotes.trim().length > 0 ? 1 : 0;
+            const totalAlertCount = Math.max(openMaintCount, currentShiftFlags + totalShopNotes);
+            if (flagBadge) {
+                flagBadge.textContent = `${openMaintCount} Open`;
+                flagBadge.className = openMaintCount > 0
+                    ? 'mt-0.5 px-2 py-0.2 rounded-full text-[11px] font-mono bg-amber-500 text-slate-950 font-extrabold'
+                    : 'mt-0.5 px-2 py-0.2 rounded-full text-[11px] font-mono bg-slate-950/60 text-slate-300';
+            }
+
+            const eodDur = document.getElementById('eod-duration-display');
+            const eodComp = document.getElementById('eod-completion-display');
+            const eodFlags = document.getElementById('eod-flags-display');
+            if (eodDur) eodDur.textContent = calculateShiftDuration(appState.clockInTime, appState.clockOutTime);
+            if (eodComp) eodComp.textContent = `${pct}%`;
+            if (eodFlags) eodFlags.textContent = totalAlertCount;
+
+            const summaryPill = document.getElementById('shift-summary-status-pill');
+            if (summaryPill) {
+                if ((appState.shiftSummary || '').trim().length > 0) {
+                    summaryPill.textContent = 'Logged';
+                    summaryPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-400';
+                } else {
+                    summaryPill.textContent = 'Optional';
+                    summaryPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700';
+                }
+            }
+
+            const statusBadge = document.getElementById('shift-status-badge');
+            const statusText = document.getElementById('shift-status-text');
+
+            if (statusBadge && statusText) {
+                if (appState.clockOutTime) {
+                    statusText.textContent = 'Shift Complete';
+                    statusBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-400 text-slate-950 shadow-sm flex items-center gap-1.5';
+                } else if (eodDone > 0) {
+                    statusText.textContent = 'End-of-Day Wrap';
+                    statusBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-orange-400 text-slate-950 shadow-sm flex items-center gap-1.5';
+                } else if (appState.clockInTime && morningDone === morningTotal) {
+                    statusText.textContent = 'In Field';
+                    statusBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-sky-300 text-slate-950 shadow-sm flex items-center gap-1.5';
+                } else {
+                    statusText.textContent = 'Morning Prep';
+                    statusBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 shadow-sm flex items-center gap-1.5';
+                }
+            }
+        }
+
+        // ==========================================
+        // REPORT GENERATION & CLIPBOARD EXPORT
+        // ==========================================
+        function buildReportText() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            const crew = appState.crew.trim() || 'Unassigned';
+            const client = (appState.client || '').trim() || 'Unspecified Client';
+            const project = (appState.project || appState.site || '').trim() || 'Unspecified Project';
+            const task = (appState.task || '').trim() || 'Unspecified Task';
+            const rig = getSelectedVehicle();
+            const vehicleDisplay = `${rig.fullLabel} [${rig.fuelType}]`;
+            const inStr = appState.clockInTime ? formatTime12(appState.clockInTime) : 'Not Logged';
+            const outStr = appState.clockOutTime ? formatTime12(appState.clockOutTime) : 'Active / Not Logged';
+            const durStr = calculateShiftDuration(appState.clockInTime, appState.clockOutTime);
+
+            const catLabels = {
+                ppe: 'PPE Check',
+                equipment: 'Field Gear & Tools',
+                vehicle: `Vehicle Pre-Trip (${rig.nickname})`,
+                cleanup: 'Site Clean-Up & Biosecurity',
+                refuel: `Refueling & Fluids (${rig.nickname})`,
+                maintenance: 'Equipment Org & Maint'
+            };
+
+            let checklistLines = [];
+            let flaggedLines = [];
+
+            Object.keys(appState.checklists).forEach(cat => {
+                const items = appState.checklists[cat].filter(isItemVisibleForCurrentRole);
+                const done = items.filter(i => i.checked).length;
+                const statusIcon = done === items.length ? '✅' : '⚠️';
+                checklistLines.push(`${statusIcon} ${catLabels[cat]}: ${done}/${items.length}`);
+
+                appState.checklists[cat].forEach(item => {
+                    if (item.flagNote && item.flagNote.trim()) {
+                        flaggedLines.push(`- [${catLabels[cat]}] ${item.text}: ${item.flagNote.trim()}`);
+                    }
+                });
+            });
+
+            let report = `🌿 ECOLOGICAL SERVICES FIELD OPS\n`;
+            report += `====================================\n`;
+            report += `Date:     ${dateStr}\n`;
+            report += `Role:     ${getCurrentRoleObj().label}\n`;
+            report += `Crew:     ${crew}\n`;
+            report += `Client:   ${client}\n`;
+            report += `Project:  ${project}\n`;
+            report += `Task:     ${task}\n`;
+            report += `Rig/Unit: ${vehicleDisplay} (Start Fuel: ${appState.startingFuel})\n`;
+            report += `------------------------------------\n`;
+            report += `⏱️ TIME TRACKING (GUSTO)\n`;
+            report += `Clock In:  ${inStr}\n`;
+            report += `Clock Out: ${outStr}\n`;
+            report += `Duration:  ${durStr}\n`;
+            report += `------------------------------------\n`;
+            report += `📝 SHIFT SUMMARY\n`;
+            report += `${(appState.shiftSummary || '').trim() || 'No shift summary notes entered.'}\n`;
+            report += `------------------------------------\n`;
+            report += `📋 CHECKLIST SUMMARY\n`;
+            report += checklistLines.join('\n') + `\n`;
+            report += `------------------------------------\n`;
+            report += `🚩 FLAGGED ISSUES & SHOP NOTES\n`;
+
+            if (flaggedLines.length === 0 && !appState.shopNotes.trim()) {
+                report += `None reported. All gear & rig ready for next shift.\n`;
+            } else {
+                if (flaggedLines.length > 0) {
+                    report += flaggedLines.join('\n') + `\n`;
+                }
+                if (appState.shopNotes.trim()) {
+                    report += `Shop Notes:\n${appState.shopNotes.trim()}\n`;
+                }
+            }
+            report += `====================================`;
+
+            return report;
+        }
+
+        function renderReportPreview() {
+            const box = document.getElementById('report-preview-box');
+            if (box) box.textContent = buildReportText();
+        }
+
+        function copyShiftReport() {
+            const text = buildReportText();
+            const tempArea = document.createElement('textarea');
+            tempArea.value = text;
+            tempArea.style.position = 'fixed';
+            tempArea.style.left = '-9999px';
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            tempArea.setSelectionRange(0, 99999);
+
+            try {
+                document.execCommand('copy');
+                showToast('Daily Shift Report copied to clipboard!', 'success');
+            } catch (err) {
+                showToast('Unable to copy automatically. Please select text manually.', 'warning');
+            }
+            document.body.removeChild(tempArea);
+        }
+
+        // ==========================================
+        // RESET FOR TOMORROW & CUSTOM CONFIRM MODAL
+        // ==========================================
+        function promptResetForTomorrow() {
+            openConfirmModal(
+                'Reset Daily Log for Tomorrow?',
+                'This will uncheck all checklists, clear clock-in/out times, and clear current shift notes. Archived checklists, open Maintenance Queue issues, custom items, and saved crew names will be preserved.',
+                () => {
+                    if (appState.shopNotes.trim()) {
+                        syncShopNotesToMaintenanceQueue();
+                    }
+                    appState.clockInTime = '';
+                    appState.clockOutTime = '';
+                    appState.shopNotes = '';
+                    appState.shiftSummary = '';
+                    appState.startingFuel = 'Full';
+                    appState.activeTab = 'morning';
+
+                    Object.keys(appState.checklists).forEach(cat => {
+                        appState.checklists[cat].forEach(item => {
+                            item.checked = false;
+                            item.flagNote = '';
+                        });
+                    });
+
+                    // Also clear checked/flag states across any other stored rig checklists
+                    Object.keys(appState.rigChecklists || {}).forEach(rigId => {
+                        const rigMap = appState.rigChecklists[rigId];
+                        if (!rigMap) return;
+                        Object.keys(rigMap).forEach(cat => {
+                            (rigMap[cat] || []).forEach(item => {
+                                item.checked = false;
+                                item.flagNote = '';
+                            });
+                        });
+                    });
+
+                    const shopNotesEl = document.getElementById('shop-maintenance-notes');
+                    if (shopNotesEl) shopNotesEl.value = '';
+                    const shiftSummaryEl = document.getElementById('shift-summary-notes');
+                    if (shiftSummaryEl) shiftSummaryEl.value = '';
+                    saveState();
+                    renderAll();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    showToast('Daily log reset and ready for tomorrow!', 'success');
+                }
+            );
+        }
+
+        function openConfirmModal(title, desc, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-desc').textContent = desc;
+            pendingConfirmCallback = onConfirm;
+
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('modal-cancel-btn').addEventListener('click', closeConfirmModal);
+        document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+            if (typeof pendingConfirmCallback === 'function') {
+                pendingConfirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        // ==========================================
+        // TOAST NOTIFICATIONS & HELPERS
+        // ==========================================
+        let toastTimeout = null;
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+            if (!container || !msgEl || !iconEl) return;
+
+            msgEl.textContent = message;
+            if (type === 'warning') {
+                iconEl.innerHTML = `<svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>`;
+            } else {
+                iconEl.innerHTML = `<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+            }
+
+            container.classList.remove('opacity-0', '-translate-y-4');
+            container.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                container.classList.add('opacity-0', '-translate-y-4');
+                container.classList.remove('opacity-100', 'translate-y-0');
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Boot up on window load
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
