@@ -696,9 +696,8 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                     </div>
                 </div>
                 <div id="list-ppe" class="space-y-2.5"></div>
-                <!-- Add Custom Item -->
                 <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
-                    <input type="text" id="add-input-ppe" placeholder="Add custom PPE item..." 
+                    <input type="text" id="add-input-ppe" placeholder="Add PPE item..." 
                         class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
                     <button onclick="addCustomItem('ppe')" 
                         class="min-h-[48px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm flex items-center gap-1 transition">
@@ -707,12 +706,12 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                 </div>
             </div>
 
-            <!-- STEP 3: FIELD EQUIPMENT & TOOLS -->
+            <!-- STEP 3: ACTIVITY GEAR & CHECKLISTS -->
             <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">03</span>
-                        <h2 class="text-lg font-extrabold text-slate-900">Field Equipment & Tools</h2>
+                        <h2 class="text-lg font-extrabold text-slate-900">Activity Gear & Checklists</h2>
                     </div>
                     <div class="flex items-center gap-2">
                         <button type="button" onclick="toggleCategoryEditMode('equipment')" id="btn-edit-cat-equipment"
@@ -722,12 +721,26 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                             </svg>
                             <span>Edit Items</span>
                         </button>
-                        <span id="count-equipment" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/5</span>
+                        <span id="count-equipment" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/0</span>
                     </div>
                 </div>
+
+                <!-- Activity Selector Buttons -->
+                <div class="mb-3">
+                    <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Select Today's Activity:</label>
+                    <div id="activity-selector-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+
+                <div id="active-activity-banner" class="bg-forest-950 text-white rounded-xl px-3 py-2 mb-3 flex items-center justify-between gap-2">
+                    <span id="active-activity-label" class="text-xs sm:text-sm font-extrabold text-emerald-200">Activity: Thinning</span>
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-300/90">Tailored Gear List</span>
+                </div>
+
                 <div id="list-equipment" class="space-y-2.5"></div>
                 <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
-                    <input type="text" id="add-input-equipment" placeholder="Add site-specific tool or gear..." 
+                    <input type="text" id="add-input-equipment" placeholder="Add gear item for this activity..." 
                         class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
                     <button onclick="addCustomItem('equipment')" 
                         class="min-h-[48px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm flex items-center gap-1 transition">
@@ -794,6 +807,31 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                 </div>
             </div>
 
+            <!-- STEP 5: MORNING BRIEFING -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">05</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Morning Briefing</h2>
+                    </div>
+                    <span id="count-briefing" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/4</span>
+                </div>
+                <div id="list-briefing" class="space-y-2.5"></div>
+                <div class="mt-3 pt-3 border-t border-slate-200">
+                    <label for="briefing-notes" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Other Important Information for the Day:</label>
+                    <textarea id="briefing-notes" rows="2" placeholder="Early departures, late arrivals, crew pairings, weather alerts, landowner notes..."
+                        class="w-full rounded-xl bg-white border-2 border-slate-300 p-3 text-sm font-medium text-slate-900 focus:border-forest-800 focus:outline-none"></textarea>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
+                    <input type="text" id="add-input-briefing" placeholder="Add morning briefing item..." 
+                        class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
+                    <button onclick="addCustomItem('briefing')" 
+                        class="min-h-[48px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm flex items-center gap-1 transition">
+                        <span>+ Add</span>
+                    </button>
+                </div>
+            </div>
+
             <!-- Next Phase CTA Button -->
             <button onclick="switchTab('eod'); window.scrollTo({top: 0, behavior: 'smooth'});" 
                 class="w-full min-h-[56px] rounded-2xl bg-forest-900 hover:bg-forest-800 text-white font-extrabold text-base shadow-lg flex items-center justify-center gap-2 transition">
@@ -846,34 +884,20 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
 
             <!-- STEP 5: SITE CLEAN-UP & DECONTAMINATION -->
             <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">05</span>
-                        <h2 class="text-lg font-extrabold text-slate-900">Site Clean-Up & Biosecurity</h2>
-                    </div>
-                    <span id="count-cleanup" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/3</span>
-                </div>
-                <div id="list-cleanup" class="space-y-2.5"></div>
-                <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
-                    <input type="text" id="add-input-cleanup" placeholder="Add site clean-up step..." 
-                        class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
-                    <button onclick="addCustomItem('cleanup')" 
-                        class="min-h-[48px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm flex items-center gap-1 transition">
-                        <span>+ Add</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- STEP 6: REFUELING & FLUIDS -->
-            <div id="eod-step-refuel" class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">06</span>
-                        <h2 class="text-lg font-extrabold text-slate-900">Refueling & Fluids</h2>
+                        <h2 class="text-lg font-extrabold text-slate-900">Site Clean-Up & Biosecurity</h2>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span id="refuel-rig-pill" class="px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 font-mono font-bold text-xs">Toad • Diesel</span>
-                        <span id="count-refuel" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/3</span>
+                        <button type="button" onclick="toggleCategoryEditMode('cleanup')" id="btn-edit-cat-cleanup"
+                            class="min-h-[38px] px-3 py-1 rounded-lg bg-slate-200 hover:bg-amber-100 text-slate-800 hover:text-amber-950 font-extrabold text-xs uppercase tracking-wider border border-slate-300 flex items-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                            <span>Edit Items</span>
+                        </button>
+                        <span id="count-cleanup" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/3</span>
                     </div>
                 </div>
                 <div id="list-refuel" class="space-y-2.5"></div>
@@ -891,7 +915,7 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
             <div id="eod-step-maintenance" class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
                 <div class="flex items-center justify-between mb-3">
                     <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">07</span>
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">08</span>
                         <h2 class="text-lg font-extrabold text-slate-900">Equipment Org & Maintenance</h2>
                     </div>
                     <span id="count-maintenance" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/4</span>
@@ -910,100 +934,15 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                 <div class="mt-5 pt-4 border-t-2 border-slate-300">
                     <div class="flex items-center justify-between gap-2 mb-2">
                         <div class="flex items-center gap-2">
-                            <svg class="w-5 h-5 text-safety-amber" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        <button type="button" onclick="toggleCategoryEditMode('refuel')" id="btn-edit-cat-refuel"
+                            class="min-h-[38px] px-3 py-1 rounded-lg bg-slate-200 hover:bg-amber-100 text-slate-800 hover:text-amber-950 font-extrabold text-xs uppercase tracking-wider border border-slate-300 flex items-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                             </svg>
-                            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Shop Manager Maintenance Log</h3>
-                        </div>
-                        <span id="shop-log-rig-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">Rig: Toad</span>
-                    </div>
-
-                    <!-- Quick-Tag Buttons -->
-                    <div class="flex flex-wrap gap-2 mb-3">
-                        <button type="button" onclick="appendQuickTag('Dull Chain')" 
-                            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-950 font-bold text-xs border border-amber-400 transition">
-                            + Dull Chain
+                            <span>Edit Items</span>
                         </button>
-                        <button type="button" onclick="appendQuickTag('Needs Service')" 
-                            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-950 font-bold text-xs border border-amber-400 transition">
-                            + Needs Service
-                        </button>
-                        <button type="button" onclick="appendQuickTag('Restock Supplies')" 
-                            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-950 font-bold text-xs border border-amber-400 transition">
-                            + Restock Supplies
-                        </button>
-                        <button type="button" id="btn-quicktag-rig" onclick="appendRigIssueTag()" 
-                            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-950 font-bold text-xs border border-amber-400 transition">
-                            + Toad Issue
-                        </button>
-                    </div>
-
-                    <textarea id="shop-maintenance-notes" rows="3" placeholder="Log broken handles, saw carb issues, low herbicide stock, or truck alerts (auto-syncs to Shop Queue)..." 
-                        class="w-full rounded-xl bg-white border-2 border-slate-300 p-3 text-sm font-medium text-slate-900 focus:border-amber-600 focus:outline-none"></textarea>
-                </div>
-            </div>
-
-            <!-- STEP 8: SHIFT SUMMARY & WORK COMPLETED -->
-            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">08</span>
-                        <h2 class="text-lg font-extrabold text-slate-900">Shift Summary & Work Completed</h2>
-                    </div>
-                    <span id="shift-summary-status-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700">
-                        Optional
-                    </span>
-                </div>
-
-                <p class="text-sm text-slate-700 font-medium mb-3">
-                    Record acres/units treated, site conditions, hazards encountered, or handoff notes for tomorrow's crew before clocking out.
-                </p>
-
-                <!-- Quick-Insert Summary Tags -->
-                <div class="flex flex-wrap gap-2 mb-3">
-                    <button type="button" onclick="appendSummaryTag('Work Completed')" 
-                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 active:bg-emerald-300 text-emerald-950 font-bold text-xs border border-emerald-400 transition">
-                        + Work Completed
-                    </button>
-                    <button type="button" onclick="appendSummaryTag('Site Conditions')" 
-                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 active:bg-emerald-300 text-emerald-950 font-bold text-xs border border-emerald-400 transition">
-                        + Site Conditions
-                    </button>
-                    <button type="button" onclick="appendSummaryTag('Next Shift Plan')" 
-                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 active:bg-emerald-300 text-emerald-950 font-bold text-xs border border-emerald-400 transition">
-                        + Next Shift Plan
-                    </button>
-                </div>
-
-                <textarea id="shift-summary-notes" rows="4" placeholder="e.g., Cleared 1.5 acres of invasive blackberry along riparian buffer; staged slash piles for burning; gate locked at 16:00..." 
-                    class="w-full rounded-xl bg-white border-2 border-slate-300 p-3 text-sm font-medium text-slate-900 focus:border-forest-800 focus:outline-none"></textarea>
-            </div>
-
-            <!-- STEP 9: CLOCK OUT (GUSTO) -->
-            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">09</span>
-                        <h2 class="text-lg font-extrabold text-slate-900">End Shift & Clock Out</h2>
-                    </div>
-                    <span id="clock-out-status-pill" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700">
-                        Active Shift
-                    </span>
-                </div>
-
-                <!-- Mini Shift Stats Card -->
-                <div class="grid grid-cols-3 gap-2.5 mb-4">
-                    <div class="bg-white p-3 rounded-xl border border-slate-300 text-center">
-                        <span class="block text-[11px] font-bold uppercase text-slate-500">Duration</span>
-                        <span id="eod-duration-display" class="font-mono font-extrabold text-base sm:text-lg text-slate-900">--h --m</span>
-                    </div>
-                    <div class="bg-white p-3 rounded-xl border border-slate-300 text-center">
-                        <span class="block text-[11px] font-bold uppercase text-slate-500">Checklist</span>
-                        <span id="eod-completion-display" class="font-mono font-extrabold text-base sm:text-lg text-emerald-700">0%</span>
-                    </div>
-                    <div class="bg-white p-3 rounded-xl border border-slate-300 text-center">
-                        <span class="block text-[11px] font-bold uppercase text-slate-500">Open Flags</span>
-                        <span id="eod-flags-display" class="font-mono font-extrabold text-base sm:text-lg text-amber-600">0</span>
+                        <span id="refuel-rig-pill" class="px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 font-mono font-bold text-xs">Toad • Diesel</span>
+                        <span id="count-refuel" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/3</span>
                     </div>
                 </div>
 
@@ -1014,22 +953,22 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                         <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                         </svg>
-                        <span>Clock Out via Gusto</span>
-                        <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                        </svg>
-                    </button>
-
-                    <div class="bg-white rounded-xl p-2.5 border-2 border-slate-300 flex items-center justify-between gap-2">
-                        <div class="pl-1">
-                            <label for="manual-clock-out" class="block text-[11px] font-extrabold uppercase text-slate-500">Clock-Out Time</label>
-                            <input type="time" id="manual-clock-out" onchange="updateManualClockOut(this.value)"
-                                class="font-mono font-bold text-base text-slate-900 bg-transparent focus:outline-none">
-                        </div>
-                        <button onclick="confirmLocalClockOut()" 
-                            class="min-h-[44px] px-3.5 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs uppercase tracking-wider transition">
-                            Set Now
+            <!-- STEP 7: EQUIPMENT ORGANIZATION, CLEANING & MAINTENANCE -->
+            <div id="eod-step-maintenance" class="bg-slate-50 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-slate-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-forest-900 text-white font-mono font-extrabold flex items-center justify-center text-sm">08</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Equipment Org & Maintenance</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="toggleCategoryEditMode('maintenance')" id="btn-edit-cat-maintenance"
+                            class="min-h-[38px] px-3 py-1 rounded-lg bg-slate-200 hover:bg-amber-100 text-slate-800 hover:text-amber-950 font-extrabold text-xs uppercase tracking-wider border border-slate-300 flex items-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                            <span>Edit Items</span>
                         </button>
+                        <span id="count-maintenance" class="font-mono font-extrabold text-sm text-forest-900 bg-forest-100 px-2.5 py-1 rounded-lg">0/4</span>
                     </div>
                 </div>
 
@@ -1739,15 +1678,21 @@ Generating report...
                 btn.type = 'button';
                 btn.onclick = () => selectMaintUnit(def.id);
                 btn.className = isSelected
-                    ? 'min-h-[44px] px-3 py-2 rounded-lg bg-forest-900 text-white border-2 border-emerald-400 shadow text-left transition flex items-center justify-between gap-2'
+                    ? 'w-full min-h-[44px] px-3 py-2 rounded-lg bg-safety-orange text-white border-2 border-amber-300 font-extrabold text-xs flex items-center justify-between gap-2 shadow-sm transition text-left'
                     : (isSaved
-                        ? 'min-h-[44px] px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-2 border-emerald-500 text-left transition flex items-center justify-between gap-2'
-                        : 'min-h-[44px] px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-800 border-2 border-slate-300 text-left transition flex items-center justify-between gap-2');
+                        ? 'w-full min-h-[44px] px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-2 border-emerald-400 font-bold text-xs flex items-center justify-between gap-2 transition text-left'
+                        : 'w-full min-h-[44px] px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-800 border-2 border-slate-200 font-bold text-xs flex items-center justify-between gap-2 transition text-left');
+
+                const statusBadge = isSaved ? '✓ Saved' : 'Pending';
+                const removeBtnHtml = def.custom
+                    ? `<span role="button" onclick="deleteCustomMaintEquipment('${escapeHtml(def.id)}', event)" title="Remove custom equipment" class="ml-1 px-1.5 py-0.5 rounded bg-red-100 hover:bg-red-600 text-red-700 hover:text-white text-[10px] font-extrabold">×</span>`
+                    : '';
+
                 btn.innerHTML = `
-                    <span class="font-extrabold text-xs sm:text-sm leading-tight truncate">${escapeHtml(def.nickname)}</span>
-                    <span class="flex items-center gap-1.5 shrink-0">
-                        <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${isSaved ? 'bg-emerald-600 text-white' : (isSelected ? 'bg-emerald-400 text-slate-950' : 'bg-slate-200 text-slate-600')}">${isSaved ? '✓ Saved' : 'Inspect'}</span>
-                        ${def.custom ? `<span onclick="deleteCustomMaintEquipment('${escapeHtml(def.id)}', event)" title="Remove equipment" class="w-5 h-5 rounded bg-red-100 hover:bg-red-600 text-red-700 hover:text-white flex items-center justify-center text-xs font-bold">×</span>` : ''}
+                    <span class="truncate">${escapeHtml(def.nickname)}</span>
+                    <span class="flex items-center shrink-0">
+                        <span class="text-[10px] font-mono ${isSelected ? 'text-orange-100' : (isSaved ? 'text-emerald-700' : 'text-slate-500')}">${statusBadge}</span>
+                        ${removeBtnHtml}
                     </span>
                 `;
                 container.appendChild(btn);
@@ -1762,64 +1707,63 @@ Generating report...
                 eqUnits.forEach(def => renderUnitBtn(def, eqGrid));
             }
 
+            // Render Active Unit Checklist Card
             const activeDef = allUnits.find(u => u.id === activeId) || allUnits[0];
-            const activeState = getMaintUnitState(activeDef.id);
+            if (activeDef) {
+                const uState = getMaintUnitState(activeDef.id);
+                const typeEl = document.getElementById('maint-active-unit-type');
+                const titleEl = document.getElementById('maint-active-unit-title');
+                const specsEl = document.getElementById('maint-active-unit-specs');
+                const statusEl = document.getElementById('maint-active-unit-status');
+                const notesEl = document.getElementById('maint-active-unit-notes');
+                const editBtn = document.getElementById('btn-maint-edit-items');
+                const itemsContainer = document.getElementById('maint-active-unit-items');
 
-            const typeEl = document.getElementById('maint-active-unit-type');
-            const titleEl = document.getElementById('maint-active-unit-title');
-            const specsEl = document.getElementById('maint-active-unit-specs');
-            const statusEl = document.getElementById('maint-active-unit-status');
-            const itemsEl = document.getElementById('maint-active-unit-items');
-            const notesEl = document.getElementById('maint-active-unit-notes');
-            const editBtn = document.getElementById('btn-maint-edit-items');
+                if (typeEl) typeEl.textContent = activeDef.type;
+                if (titleEl) titleEl.textContent = activeDef.title;
+                if (specsEl) specsEl.textContent = activeDef.specs || '';
+                if (notesEl) notesEl.value = uState.notes || '';
+                if (statusEl) {
+                    statusEl.textContent = uState.saved ? `Saved ${uState.savedAt}` : 'Not Saved';
+                    statusEl.className = uState.saved
+                        ? 'px-2.5 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-900 border border-emerald-400'
+                        : 'px-2.5 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700';
+                }
+                if (editBtn) {
+                    editBtn.textContent = isMaintUnitEditMode ? 'Done Editing' : 'Edit Items';
+                    editBtn.className = isMaintUnitEditMode
+                        ? 'min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider border border-amber-600 transition'
+                        : 'min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-amber-100 text-slate-800 hover:text-amber-950 font-extrabold text-xs uppercase tracking-wider border border-slate-300 transition';
+                }
 
-            if (typeEl) typeEl.textContent = activeDef.type;
-            if (titleEl) titleEl.textContent = activeDef.title;
-            if (specsEl) specsEl.textContent = activeDef.specs;
-            if (editBtn) {
-                editBtn.textContent = isMaintUnitEditMode ? 'Done Editing' : 'Edit Items';
-                editBtn.className = isMaintUnitEditMode
-                    ? 'min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider border border-amber-600 transition'
-                    : 'min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-amber-100 text-slate-800 hover:text-amber-950 font-extrabold text-xs uppercase tracking-wider border border-slate-300 transition';
-            }
-            if (statusEl) {
-                statusEl.textContent = activeState.saved ? `Saved ${activeState.savedAt}` : 'Not Saved';
-                statusEl.className = activeState.saved
-                    ? 'px-2.5 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-600 text-white'
-                    : 'px-2.5 py-1 rounded-full text-xs font-extrabold uppercase bg-slate-200 text-slate-700';
-            }
-            if (notesEl) notesEl.value = activeState.notes || '';
-
-            if (itemsEl) {
-                itemsEl.innerHTML = '';
-                activeState.items.forEach(item => {
-                    if (isMaintUnitEditMode) {
+                if (itemsContainer) {
+                    itemsContainer.innerHTML = '';
+                    uState.items.forEach(item => {
                         const row = document.createElement('div');
-                        row.className = 'w-full min-h-[44px] p-2 rounded-xl border-2 border-amber-400 bg-amber-50/40 flex items-center gap-2';
-                        row.innerHTML = `
-                            <input type="text" value="${escapeHtml(item.text)}"
-                                onchange="updateMaintUnitItemText('${escapeHtml(activeDef.id)}', '${escapeHtml(item.id)}', this.value)"
-                                class="flex-1 min-h-[36px] px-2.5 rounded-lg border border-amber-400 bg-white text-xs sm:text-sm font-bold text-slate-900 focus:outline-none">
-                            <button type="button" onclick="deleteMaintUnitItem('${escapeHtml(activeDef.id)}', '${escapeHtml(item.id)}')"
-                                class="min-h-[36px] px-2.5 rounded-lg bg-red-100 hover:bg-red-600 text-red-700 hover:text-white font-extrabold text-xs uppercase transition">
-                                Del
-                            </button>
-                        `;
-                        itemsEl.appendChild(row);
-                    } else {
-                        const row = document.createElement('button');
-                        row.type = 'button';
-                        row.onclick = () => toggleMaintUnitItem(activeDef.id, item.id);
-                        row.className = `w-full min-h-[44px] p-2.5 rounded-xl border-2 flex items-center gap-2.5 text-left transition ${item.checked ? 'border-emerald-500 bg-emerald-50' : 'border-slate-300 bg-slate-50 hover:bg-white'}`;
-                        row.innerHTML = `
-                            <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${item.checked ? 'bg-emerald-600 text-white' : 'border-2 border-slate-400 bg-white'}">
-                                ${item.checked ? '✓' : ''}
-                            </span>
-                            <span class="text-xs sm:text-sm font-bold ${item.checked ? 'text-slate-500 line-through' : 'text-slate-900'}">${escapeHtml(item.text)}</span>
-                        `;
-                        itemsEl.appendChild(row);
-                    }
-                });
+                        if (isMaintUnitEditMode) {
+                            row.className = 'flex items-center gap-2 p-2 rounded-lg bg-amber-50 border border-amber-300';
+                            row.innerHTML = `
+                                <input type="text" value="${escapeHtml(item.text)}"
+                                    onchange="updateMaintUnitItemText('${escapeHtml(activeDef.id)}', '${escapeHtml(item.id)}', this.value)"
+                                    class="flex-1 min-h-[38px] px-2.5 rounded-lg bg-white border border-amber-400 text-xs font-semibold text-slate-900 focus:outline-none">
+                                <button type="button" onclick="deleteMaintUnitItem('${escapeHtml(activeDef.id)}', '${escapeHtml(item.id)}')"
+                                    class="min-h-[38px] px-2.5 rounded-lg bg-red-100 hover:bg-red-600 text-red-700 hover:text-white text-xs font-extrabold transition">
+                                    Del
+                                </button>
+                            `;
+                        } else {
+                            row.className = `flex items-start gap-2.5 p-2.5 rounded-lg border-2 ${item.checked ? 'border-emerald-400 bg-emerald-50/50' : 'border-slate-200 bg-slate-50'} cursor-pointer transition`;
+                            row.onclick = () => toggleMaintUnitItem(activeDef.id, item.id);
+                            row.innerHTML = `
+                                <div class="w-6 h-6 mt-0.5 rounded-md flex items-center justify-center shrink-0 ${item.checked ? 'bg-emerald-600 text-white' : 'bg-white border-2 border-slate-400'}">
+                                    ${item.checked ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                                </div>
+                                <span class="text-xs sm:text-sm ${item.checked ? 'line-through text-slate-500 font-semibold' : 'text-slate-900 font-bold'}">${escapeHtml(item.text)}</span>
+                            `;
+                        }
+                        itemsContainer.appendChild(row);
+                    });
+                }
             }
 
             renderMaintSessionReportPreview();
@@ -1833,10 +1777,11 @@ Generating report...
             tempArea.style.left = '-9999px';
             document.body.appendChild(tempArea);
             tempArea.select();
+            tempArea.setSelectionRange(0, 99999);
             try {
                 document.execCommand('copy');
                 showToast('Combined Maintenance Report copied!', 'success');
-            } catch (e) {
+            } catch (err) {
                 showToast('Unable to copy automatically.', 'warning');
             } finally {
                 document.body.removeChild(tempArea);
@@ -1846,21 +1791,25 @@ Generating report...
         function archiveMaintSessionReport() {
             const reportText = buildMaintSessionReportText();
             const now = new Date();
+            const dateStr = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            const allUnits = getAllMaintUnits();
+            const savedCount = allUnits.filter(u => appState.maintSession.units[u.id]?.saved).length;
+
             const entry = {
-                id: `maint-${Date.now()}`,
+                id: `maint-session-${Date.now()}`,
                 archivedAt: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-                dateStr: now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+                dateStr,
                 crew: appState.crew || 'Maintenance Manager',
                 roleSubmitted: 'Maint. Mgr',
-                client: '',
-                project: 'Shop Fleet Inspection',
+                client: 'Internal Fleet',
+                project: 'Shop Inspection Session',
                 task: 'Multi-Unit Inspection',
-                rigLabel: 'Multiple Fleet/Equipment Units',
+                rigLabel: `${savedCount}/${allUnits.length} Units`,
                 fuel: '',
-                clockIn: '',
-                clockOut: '',
-                duration: 'Shop Session',
-                completionSummary: `${MAINT_INSPECTION_UNITS.filter(u => appState.maintSession.units[u.id]?.saved).length}/${MAINT_INSPECTION_UNITS.length} units`,
+                clockIn: appState.clockInTime ? formatTime12(appState.clockInTime) : 'Not Logged',
+                clockOut: appState.clockOutTime ? formatTime12(appState.clockOutTime) : 'Not Logged',
+                duration: calculateShiftDuration(appState.clockInTime, appState.clockOutTime),
+                completionSummary: `${savedCount}/${allUnits.length} units saved`,
                 shiftSummary: reportText,
                 shopNotes: '',
                 flaggedItems: [],
@@ -1869,10 +1818,151 @@ Generating report...
                 reviewedAt: '',
                 reviewNotes: ''
             };
+
             appState.archivedShifts.unshift(entry);
             saveState();
             pushArchivedShiftToCloud(entry);
-            showToast('Combined inspection report archived to Report tab!', 'success');
+            showToast('Maintenance report archived to Report tab!', 'success');
+        }
+
+        // Activity-Specific Equipment Checklists for Step 03
+        const ACTIVITY_LIST = [
+            {
+                id: 'thinning',
+                label: 'Thinning',
+                items: [
+                    'PPE (hard hat, chaps, eye/ear protection, gloves, boots)',
+                    'Chainsaw',
+                    'Bar Oil',
+                    'Mixed Gas (50:1)',
+                    'Pile Paper',
+                    'Pole Saw',
+                    'Batteries & Charger',
+                    'Spares Kit (chains, files, scrench, spark plug)',
+                    'First Aid / Trauma Kit'
+                ]
+            },
+            {
+                id: 'creek_restoration',
+                label: 'Creek Restoration',
+                items: [
+                    'PPE (waders/boots, gloves, eye protection, vest)',
+                    'Hand Tools (shovels, pulaskis, McLeods, loppers)',
+                    'Live Stakes / Cuttings / Planting Stock',
+                    'Mallet / Dead-Blow Hammer / Dibble Bar',
+                    'Coir Logs / Biodegradable Stakes / Twine',
+                    'Invasive Weed Bags & Biosecurity Brush',
+                    'First Aid / Trauma Kit'
+                ]
+            },
+            {
+                id: 'planting',
+                label: 'Planting',
+                items: [
+                    'PPE (gloves, eye protection, boots, weather gear)',
+                    'Hoedads / Planting Bars / Shovels',
+                    'Planting Bags & Seedling Stock',
+                    'Tree Tubes / Protectors & Bamboo Stakes',
+                    'Watering Jugs / Hydration',
+                    'Pin Flags / Marking Tape',
+                    'First Aid Kit'
+                ]
+            },
+            {
+                id: 'biochar',
+                label: 'Biochar',
+                items: [
+                    'PPE (fire-resistant clothing, leather gloves, eye/ear protection)',
+                    'Kiln / Flame Cap / Ring & Heat Shields',
+                    'Drip Torch / Propane Torch & Fuel',
+                    'Water Pump, Hoses & Suppression Tank',
+                    'Rakes, Shovels & Pulaskis',
+                    'Thermometer / Moisture Check Gear',
+                    'First Aid / Burn Kit & Fire Extinguisher'
+                ]
+            },
+            {
+                id: 'pile_burning',
+                label: 'Pile Burning',
+                items: [
+                    'PPE (Nomex/FR gear, leather gloves, hard hat, eye protection)',
+                    'Drip Torch & Torch Fuel (gas/diesel mix)',
+                    'Pile Paper / Matches / Fusees',
+                    'Shovels, Pulaskis & McLeods',
+                    'Backpack Pump / Water Can & Extinguisher',
+                    'Radio / Comms & Burn Permit / Smoke Plan',
+                    'First Aid / Burn Kit'
+                ]
+            },
+            {
+                id: 'broadcast_burning',
+                label: 'Broadcast Burning',
+                items: [
+                    'PPE (full Nomex/FR, fire shelter, leather gloves, hard hat)',
+                    'Drip Torches & Mixed Torch Fuel',
+                    'Hand Tools (pulaskis, McLeods, flappers, shovels)',
+                    'Water Tender / Slip-On Pump, Hoses & Backpack Pumps',
+                    'Kestrel / Weather Kit & Burn Plan Maps',
+                    'Radios (charged + spare batteries)',
+                    'First Aid / Burn & Trauma Kit'
+                ]
+            }
+        ];
+
+        function getSelectedActivity() {
+            return ACTIVITY_LIST.find(a => a.id === appState.activeActivityId) || ACTIVITY_LIST[0];
+        }
+
+        function buildActivityChecklistItems(activityId) {
+            const act = ACTIVITY_LIST.find(a => a.id === activityId) || ACTIVITY_LIST[0];
+            return act.items.map((text, idx) => ({
+                id: `act-${act.id}-${idx}`,
+                text,
+                checked: false,
+                flagNote: '',
+                custom: false,
+                roles: ['crew', 'boss', 'maintenance']
+            }));
+        }
+
+        function selectActivity(activityId) {
+            if (!ACTIVITY_LIST.some(a => a.id === activityId)) return;
+            if (!appState.activityChecklists) appState.activityChecklists = {};
+            if (appState.activeActivityId) {
+                appState.activityChecklists[appState.activeActivityId] = appState.checklists.equipment;
+            }
+            appState.activeActivityId = activityId;
+            if (appState.activityChecklists[activityId]) {
+                appState.checklists.equipment = appState.activityChecklists[activityId];
+            } else {
+                appState.checklists.equipment = buildActivityChecklistItems(activityId);
+            }
+            saveState();
+            renderActivitySelectorUI();
+            renderChecklistCategory('equipment');
+            updateDashboardMetrics();
+            showToast(`Activity set to ${getSelectedActivity().label}`, 'success');
+        }
+
+        function renderActivitySelectorUI() {
+            const grid = document.getElementById('activity-selector-grid');
+            const labelEl = document.getElementById('active-activity-label');
+            const activeAct = getSelectedActivity();
+            if (labelEl) labelEl.textContent = `Activity: ${activeAct.label}`;
+            if (!grid) return;
+
+            grid.innerHTML = '';
+            ACTIVITY_LIST.forEach(act => {
+                const isSelected = act.id === activeAct.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectActivity(act.id);
+                btn.className = isSelected
+                    ? 'min-h-[46px] px-2.5 py-2 rounded-xl bg-safety-orange text-white border-2 border-amber-300 font-extrabold text-xs sm:text-sm shadow transition text-center'
+                    : 'min-h-[46px] px-2.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-slate-800 border-2 border-slate-300 font-bold text-xs sm:text-sm transition text-center';
+                btn.textContent = act.label;
+                grid.appendChild(btn);
+            });
         }
 
         // Base Checklists Structure with Role Tags
@@ -1901,6 +1991,12 @@ Generating report...
                 { id: 'veh-3', text: 'Lights, turn signals, brake lights, and trailer breakaway cable/chains', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
                 { id: 'veh-4', text: 'Load security (straps, toolboxes locked, tailgate/ramps latched)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
                 { id: 'veh-maint-1', text: '[Maint. Mgr] DOT binder, registration/insurance, wheel chocks, triangles & spare tire pressure verified', checked: false, flagNote: '', custom: false, roles: ['maintenance'], roleBadge: 'Maint. Mgr' }
+            ],
+            briefing: [
+                { id: 'brf-1', text: 'Everyone is clocked in on Gusto with the appropriate project and task selected', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'brf-2', text: 'Briefing completed on the plan of the day (scope, hazards, priorities)', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'brf-3', text: 'Crew partnering or grouping discussed and assigned', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] },
+                { id: 'brf-4', text: 'Any early departures or late arrivals communicated and accounted for', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss', 'maintenance'] }
             ],
             cleanup: [
                 { id: 'cln-1', text: 'All trash, flagging tape, plant pots/tubes, and debris removed from project site', checked: false, flagNote: '', custom: false, roles: ['crew', 'boss'] },
@@ -1975,6 +2071,8 @@ Generating report...
         let appState = {
             currentRole: 'crew', // 'crew' | 'boss' | 'maintenance'
             activeTab: 'morning',
+            activeActivityId: 'thinning',
+            activityChecklists: {},
             crew: '',
             savedCrewList: [],
             vehicleId: 'toad',
@@ -1985,6 +2083,7 @@ Generating report...
             clockInTime: '',
             clockOutTime: '',
             startingFuel: 'Full',
+            briefingNotes: '',
             shopNotes: '',
             shiftSummary: '',
             rigChecklists: {},
@@ -2001,6 +2100,7 @@ Generating report...
             ppe: false,
             equipment: false,
             vehicle: false,
+            briefing: false,
             cleanup: false,
             refuel: false,
             maintenance: false
@@ -2518,6 +2618,8 @@ Generating report...
                         savedCrewList: mergedRoster,
                         rigChecklists: rigChecklists,
                         lastVehicleInspections: parsed.lastVehicleInspections && typeof parsed.lastVehicleInspections === 'object' ? parsed.lastVehicleInspections : {},
+                        activeActivityId: ACTIVITY_LIST.some(a => a.id === parsed.activeActivityId) ? parsed.activeActivityId : 'thinning',
+                        activityChecklists: parsed.activityChecklists && typeof parsed.activityChecklists === 'object' ? parsed.activityChecklists : {},
                         checklists: activeChecklists,
                         archivedShifts: Array.isArray(parsed.archivedShifts) ? parsed.archivedShifts : [],
                         maintenanceIssues: Array.isArray(parsed.maintenanceIssues) ? parsed.maintenanceIssues : []
@@ -2525,6 +2627,11 @@ Generating report...
                 } else {
                     appState.savedCrewList = savedRoster;
                 }
+                // Sync Step 03 equipment checklist to active activity
+                if (!appState.activityChecklists[appState.activeActivityId]) {
+                    appState.activityChecklists[appState.activeActivityId] = buildActivityChecklistItems(appState.activeActivityId);
+                }
+                appState.checklists.equipment = appState.activityChecklists[appState.activeActivityId];
             } catch (err) {
                 console.error('Error loading saved field state:', err);
             }
@@ -2563,6 +2670,9 @@ Generating report...
 
         function saveState() {
             try {
+                if (appState.activityChecklists && appState.activeActivityId) {
+                    appState.activityChecklists[appState.activeActivityId] = appState.checklists.equipment;
+                }
                 appState.rigChecklists[appState.vehicleId] = appState.checklists;
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
                 localStorage.setItem(CREW_ROSTER_STORAGE_KEY, JSON.stringify(appState.savedCrewList));
@@ -2580,6 +2690,7 @@ Generating report...
             const clientInput = document.getElementById('input-client');
             const projectInput = document.getElementById('input-project');
             const taskInput = document.getElementById('input-task');
+            const briefingNotesInput = document.getElementById('briefing-notes');
             const shopNotesInput = document.getElementById('shop-maintenance-notes');
             const shiftSummaryInput = document.getElementById('shift-summary-notes');
             const newCrewInput = document.getElementById('new-crew-name-input');
@@ -2595,6 +2706,10 @@ Generating report...
             if (taskInput) {
                 taskInput.value = appState.task || '';
                 taskInput.addEventListener('input', (e) => { appState.task = e.target.value; saveState(); });
+            }
+            if (briefingNotesInput) {
+                briefingNotesInput.value = appState.briefingNotes || '';
+                briefingNotesInput.addEventListener('input', (e) => { appState.briefingNotes = e.target.value; saveState(); });
             }
             if (shopNotesInput) {
                 shopNotesInput.value = appState.shopNotes || '';
@@ -2622,7 +2737,7 @@ Generating report...
             }
 
             // Support Enter key on custom item inputs
-            ['ppe', 'equipment', 'vehicle', 'cleanup', 'refuel', 'maintenance'].forEach(cat => {
+            ['ppe', 'equipment', 'vehicle', 'briefing', 'cleanup', 'refuel', 'maintenance'].forEach(cat => {
                 const inp = document.getElementById(`add-input-${cat}`);
                 if (inp) {
                     inp.addEventListener('keydown', (e) => {
@@ -2880,7 +2995,7 @@ Generating report...
             }
 
             // Show/hide category Edit Items buttons
-            ['ppe', 'equipment'].forEach(cat => {
+            ['ppe', 'equipment', 'cleanup', 'refuel', 'maintenance'].forEach(cat => {
                 const catBtn = document.getElementById(`btn-edit-cat-${cat}`);
                 if (catBtn) {
                     if (roleObj.canEditChecklists) {
@@ -3189,8 +3304,8 @@ Generating report...
                 }
             });
 
-            // Per-category edit buttons (PPE & Field Equipment & Tools)
-            ['ppe', 'equipment'].forEach(cat => {
+            // Per-category edit buttons (PPE, Field Equipment & Tools, and Clock Out checklists)
+            ['ppe', 'equipment', 'cleanup', 'refuel', 'maintenance'].forEach(cat => {
                 const catBtn = document.getElementById(`btn-edit-cat-${cat}`);
                 if (!catBtn) return;
                 const active = isCategoryEditable(cat);
@@ -3296,6 +3411,7 @@ Generating report...
             renderRoleUI();
             renderCrewDropdown();
             renderFleetUI();
+            renderActivitySelectorUI();
             renderVehicleInspectionScheduleUI();
             renderTimeTrackingUI();
             renderFuelButtons();
@@ -3618,7 +3734,7 @@ Generating report...
             const rig = getSelectedVehicle();
             const catLabels = {
                 ppe: 'PPE Check',
-                equipment: 'Field Gear & Tools',
+                equipment: `Activity Gear (${getSelectedActivity().label})`,
                 vehicle: `Vehicle Pre-Trip (${rig.nickname})`,
                 cleanup: 'Site Clean-Up & Biosecurity',
                 refuel: `Refueling & Fluids (${rig.nickname})`,
@@ -3721,7 +3837,7 @@ Generating report...
         }
 
         function updateDashboardMetrics() {
-            const morningCats = ['ppe', 'equipment', 'vehicle'];
+            const morningCats = ['ppe', 'equipment', 'vehicle', 'briefing'];
             const eodCats = ['cleanup', 'refuel', 'maintenance'];
 
             let morningDone = 0, morningTotal = 0;
@@ -4052,6 +4168,7 @@ Generating report...
                 ppe: 'PPE Check',
                 equipment: 'Field Gear & Tools',
                 vehicle: `Vehicle Pre-Trip (${rig.nickname})`,
+                briefing: 'Morning Briefing',
                 cleanup: 'Site Clean-Up & Biosecurity',
                 refuel: `Refueling & Fluids (${rig.nickname})`,
                 maintenance: 'Equipment Org & Maint'
@@ -4098,6 +4215,9 @@ Generating report...
             report += `------------------------------------\n`;
             report += `📋 CHECKLIST SUMMARY\n`;
             report += checklistLines.join('\n') + `\n`;
+            if ((appState.briefingNotes || '').trim()) {
+                report += `Morning Briefing Notes:\n${appState.briefingNotes.trim()}\n`;
+            }
             report += `------------------------------------\n`;
             report += `🚩 FLAGGED ISSUES & SHOP NOTES\n`;
 
@@ -4148,6 +4268,7 @@ Generating report...
                 () => {
                     appState.clockInTime = '';
                     appState.clockOutTime = '';
+                    appState.briefingNotes = '';
                     appState.shopNotes = '';
                     appState.shiftSummary = '';
 
@@ -4169,7 +4290,8 @@ Generating report...
                             });
                         });
                     });
-
+                    const briefingNotesEl = document.getElementById('briefing-notes');
+                    if (briefingNotesEl) briefingNotesEl.value = '';
                     const shopNotesEl = document.getElementById('shop-maintenance-notes');
                     if (shopNotesEl) shopNotesEl.value = '';
                     const shiftSummaryEl = document.getElementById('shift-summary-notes');
