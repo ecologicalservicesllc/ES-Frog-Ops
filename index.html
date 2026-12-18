@@ -49,7 +49,7 @@
     <style>
         /* High-contrast outdoor optimizations & custom scrollbars */
         body {
-            background-color: #E2E8F0; /* Slate 200 for high contrast against crisp cards */
+            background-color: #1B4332; /* Original Forest 900 green to match the app header */
             color: #0F172A;
             -webkit-tap-highlight-color: transparent;
         }
@@ -147,7 +147,7 @@
             </div>
 
             <p class="text-xs sm:text-sm text-slate-600 font-medium mb-4 leading-relaxed">
-                Connect your free <strong>Supabase</strong> project to sync <strong>Crew Names</strong>, <strong>Archived Checklists</strong>, <strong>Field Boss Sign-Offs</strong>, and the <strong>Maintenance Issue Queue</strong> across all crew phones in real time.
+                Connect your free <strong>Supabase</strong> project to sync <strong>Crew Names</strong>, <strong>Archived Checklists</strong>, <strong>Field Boss Sign-Offs</strong>, <strong>Checklist Templates</strong>, and the <strong>Maintenance Issue Queue</strong> across all crew phones in real time.
             </p>
 
             <div class="space-y-3 mb-4">
@@ -230,22 +230,32 @@ create table if not exists public.maintenance_issues (
   resolution_note text default ''
 );
 
+create table if not exists public.app_checklists (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+
 alter table public.crew_roster enable row level security;
 alter table public.archived_shifts enable row level security;
 alter table public.maintenance_issues enable row level security;
+alter table public.app_checklists enable row level security;
 
 drop policy if exists "Allow public access" on public.crew_roster;
 drop policy if exists "Allow public access" on public.archived_shifts;
 drop policy if exists "Allow public access" on public.maintenance_issues;
+drop policy if exists "Allow public access" on public.app_checklists;
 
 create policy "Allow public access" on public.crew_roster for all to anon, authenticated using (true) with check (true);
 create policy "Allow public access" on public.archived_shifts for all to anon, authenticated using (true) with check (true);
 create policy "Allow public access" on public.maintenance_issues for all to anon, authenticated using (true) with check (true);
+create policy "Allow public access" on public.app_checklists for all to anon, authenticated using (true) with check (true);
 
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.crew_roster to anon, authenticated;
 grant select, insert, update, delete on public.archived_shifts to anon, authenticated;
-grant select, insert, update, delete on public.maintenance_issues to anon, authenticated;</pre>
+grant select, insert, update, delete on public.maintenance_issues to anon, authenticated;
+grant select, insert, update, delete on public.app_checklists to anon, authenticated;</pre>
             </details>
         </div>
     </div>
@@ -2398,59 +2408,116 @@ Generating report...
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'crew_roster' }, () => syncFromSupabase(false))
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'archived_shifts' }, () => syncFromSupabase(false))
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'maintenance_issues' }, () => syncFromSupabase(false))
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'app_checklists' }, () => syncFromSupabase(false))
                     .subscribe();
             } catch (err) {
                 console.warn('Supabase Realtime WebSocket unavailable in this preview environment; standard HTTPS syncing remains active.');
                 supabaseChannel = null;
             }
         }
+        function mergeTemplateItemsPreservingStatus(templateItems, localItems) {
+            const localMap = {};
+            (Array.isArray(localItems) ? localItems : []).forEach(item => {
+                localMap[item.id] = item;
+            });
+            return (Array.isArray(templateItems) ? templateItems : []).map(tpl => {
+                const existing = localMap[tpl.id];
+                return {
+                    id: tpl.id,
+                    text: tpl.text,
+                    custom: !!tpl.custom,
+                    rigSpecific: !!tpl.rigSpecific,
+                    roles: Array.isArray(tpl.roles) ? [...tpl.roles] : ['crew', 'boss', 'maintenance'],
+                    roleBadge: tpl.roleBadge,
+                    checked: existing ? !!existing.checked : false,
+                    flagNote: existing ? (existing.flagNote || '') : ''
+                };
+            });
+        }
 
-        function closeCloudSyncModal() {
-            const modal = document.getElementById('cloud-sync-modal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
+        function stripChecklistRuntimeState(items) {
+            return (Array.isArray(items) ? items : []).map(item => ({
+                id: item.id,
+                text: item.text,
+                custom: !!item.custom,
+                rigSpecific: !!item.rigSpecific,
+                roles: Array.isArray(item.roles) ? [...item.roles] : ['crew', 'boss', 'maintenance'],
+                roleBadge: item.roleBadge
+            }));
+        }
+
+        function applyCloudChecklists(cloudData) {
+            if (!cloudData || typeof cloudData !== 'object') return;
+            const rigId = appState.vehicleId;
+
+            if (cloudData.rigChecklists && typeof cloudData.rigChecklists === 'object') {
+                Object.keys(cloudData.rigChecklists).forEach(rId => {
+                    const tplRigMap = cloudData.rigChecklists[rId];
+                    if (!tplRigMap || typeof tplRigMap !== 'object') return;
+                    const localRigMap = appState.rigChecklists[rId] || {};
+                    const mergedRig = {};
+                    Object.keys(tplRigMap).forEach(cat => {
+                        if (cat === 'equipment') return;
+                        mergedRig[cat] = mergeTemplateItemsPreservingStatus(tplRigMap[cat], localRigMap[cat]);
+                    });
+                    appState.rigChecklists[rId] = { ...localRigMap, ...mergedRig };
+                });
+
+                if (appState.rigChecklists[rigId]) {
+                    Object.keys(appState.rigChecklists[rigId]).forEach(cat => {
+                        if (cat === 'equipment') return;
+                        appState.checklists[cat] = mergeTemplateItemsPreservingStatus(
+                            appState.rigChecklists[rigId][cat],
+                            appState.checklists[cat]
+                        );
+                    });
+                }
+            }
+
+            if (cloudData.activityChecklists && typeof cloudData.activityChecklists === 'object') {
+                Object.keys(cloudData.activityChecklists).forEach(actId => {
+                    appState.activityChecklists[actId] = mergeTemplateItemsPreservingStatus(
+                        cloudData.activityChecklists[actId],
+                        appState.activityChecklists[actId]
+                    );
+                });
+                if (appState.activityChecklists[appState.activeActivityId]) {
+                    appState.checklists.equipment = appState.activityChecklists[appState.activeActivityId];
+                }
             }
         }
 
-        function openCloudSyncModal() {
-            const cfg = getSavedSupabaseConfig();
-            const urlInp = document.getElementById('supabase-url-input');
-            const keyInp = document.getElementById('supabase-key-input');
-            if (urlInp) urlInp.value = cfg.url || '';
-            if (keyInp) keyInp.value = cfg.anonKey || '';
-            const modal = document.getElementById('cloud-sync-modal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
+        async function pushChecklistTemplatesToCloud() {
+            if (!supabaseClient) return;
+            try {
+                const payload = {
+                    rigChecklists: {},
+                    activityChecklists: {}
+                };
+                if (appState.rigChecklists && typeof appState.rigChecklists === 'object') {
+                    Object.keys(appState.rigChecklists).forEach(rId => {
+                        const rigMap = appState.rigChecklists[rId];
+                        if (!rigMap) return;
+                        payload.rigChecklists[rId] = {};
+                        Object.keys(rigMap).forEach(cat => {
+                            if (cat === 'equipment') return;
+                            payload.rigChecklists[rId][cat] = stripChecklistRuntimeState(rigMap[cat]);
+                        });
+                    });
+                }
+                if (appState.activityChecklists && typeof appState.activityChecklists === 'object') {
+                    Object.keys(appState.activityChecklists).forEach(actId => {
+                        payload.activityChecklists[actId] = stripChecklistRuntimeState(appState.activityChecklists[actId]);
+                    });
+                }
+                await supabaseClient.from('app_checklists').upsert({
+                    id: 'global_templates',
+                    data: payload,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'id' });
+            } catch (e) {
+                console.error('Cloud checklist template sync failed:', e);
             }
-        }
-
-        function saveSupabaseConfig() {
-            const urlInp = document.getElementById('supabase-url-input');
-            const keyInp = document.getElementById('supabase-key-input');
-            const url = normalizeSupabaseUrl(urlInp ? urlInp.value : '');
-            const anonKey = (keyInp ? keyInp.value : '').trim();
-            if (!url || !anonKey) {
-                showToast('Please enter both Supabase URL and Anon Key', 'warning');
-                return;
-            }
-            localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url, anonKey }));
-            initSupabaseFromConfig();
-            closeCloudSyncModal();
-            showToast('Supabase config saved — syncing now!', 'success');
-        }
-
-        function disconnectSupabase() {
-            localStorage.removeItem(SUPABASE_CONFIG_KEY);
-            if (supabaseClient && supabaseChannel) {
-                supabaseClient.removeChannel(supabaseChannel);
-            }
-            supabaseClient = null;
-            supabaseChannel = null;
-            isCloudConnected = false;
-            updateSyncStatusUI('offline', 'Local Only • Sync');
-            showToast('Disconnected from Supabase (using local storage)', 'info');
         }
 
         async function syncFromSupabase(showNotification = false) {
@@ -2460,10 +2527,11 @@ Generating report...
             }
             updateSyncStatusUI('syncing', 'Syncing...');
             try {
-                const [rosterRes, archiveRes, issuesRes] = await Promise.all([
+                const [rosterRes, archiveRes, issuesRes, checklistsRes] = await Promise.all([
                     supabaseClient.from('crew_roster').select('name'),
                     supabaseClient.from('archived_shifts').select('*').order('created_at', { ascending: false }).limit(50),
-                    supabaseClient.from('maintenance_issues').select('*').order('created_at', { ascending: false }).limit(100)
+                    supabaseClient.from('maintenance_issues').select('*').order('created_at', { ascending: false }).limit(100),
+                    supabaseClient.from('app_checklists').select('*').eq('id', 'global_templates')
                 ]);
 
                 if (rosterRes.error) throw rosterRes.error;
@@ -2523,9 +2591,14 @@ Generating report...
                     appState.maintenanceIssues = cloudIssues;
                 }
 
+                if (!checklistsRes.error && Array.isArray(checklistsRes.data) && checklistsRes.data.length > 0) {
+                    applyCloudChecklists(checklistsRes.data[0].data);
+                }
+
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
                 localStorage.setItem(CREW_ROSTER_STORAGE_KEY, JSON.stringify(appState.savedCrewList));
                 renderCrewDropdown();
+                Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
                 updateDashboardMetrics();
                 if (appState.activeTab === 'report') renderArchivedShiftsList();
                 if (appState.activeTab === 'maintenance_queue') renderMaintenanceQueue();
@@ -3423,6 +3496,7 @@ Generating report...
             }
             editingItemTarget = { category: null, id: null };
             saveState();
+            pushChecklistTemplatesToCloud();
             renderChecklistCategory(category);
             showToast('Checklist item updated', 'success');
         }
@@ -3438,6 +3512,7 @@ Generating report...
             list[targetIndex] = temp;
 
             saveState();
+            pushChecklistTemplatesToCloud();
             renderChecklistCategory(category);
         }
 
@@ -3449,6 +3524,7 @@ Generating report...
                 editingItemTarget = { category: null, id: null };
             }
             saveState();
+            pushChecklistTemplatesToCloud();
             renderChecklistCategory(category);
             showToast('Checklist item removed', 'info');
         }
@@ -3463,6 +3539,7 @@ Generating report...
                     appState.rigChecklists[appState.vehicleId] = appState.checklists;
                     editingItemTarget = { category: null, id: null };
                     saveState();
+                    pushChecklistTemplatesToCloud();
                     Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
                     showToast(`Restored default checklists for ${rig.nickname}`, 'success');
                 }
@@ -3721,6 +3798,7 @@ Generating report...
             });
             inp.value = '';
             saveState();
+            pushChecklistTemplatesToCloud();
             renderChecklistCategory(category);
             showToast('Custom item added', 'success');
         }
@@ -3729,6 +3807,7 @@ Generating report...
             if (!appState.checklists[category]) return;
             appState.checklists[category] = appState.checklists[category].filter(i => i.id !== id);
             saveState();
+            pushChecklistTemplatesToCloud();
             renderChecklistCategory(category);
             showToast('Custom item removed', 'info');
         }
