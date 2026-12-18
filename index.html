@@ -499,7 +499,7 @@ grant select, insert, update, delete on public.maintenance_issues to anon, authe
                 </div>
 
                 <!-- Client, Project, and Task Fillable Boxes -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div id="header-client-project-task" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
                         <label for="input-client" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-200 mb-1">Client</label>
                         <input type="text" id="input-client" placeholder="e.g., Chelan County" 
@@ -2908,6 +2908,8 @@ Generating report...
 
             // Hide Refueling & Equipment Org steps in Wrap-Up tab for Maintenance Manager
             const isMaint = appState.currentRole === 'maintenance';
+            const clientProjectTask = document.getElementById('header-client-project-task');
+            if (clientProjectTask) clientProjectTask.classList.toggle('hidden', isMaint);
             const refuelStep = document.getElementById('eod-step-refuel');
             const maintStep = document.getElementById('eod-step-maintenance');
             if (refuelStep) refuelStep.classList.toggle('hidden', isMaint);
