@@ -980,6 +980,28 @@ grant select, insert, update, delete on public.app_checklists to anon, authentic
                     </div>
                 </div>
                 <div id="list-debrief" class="space-y-2.5"></div>
+                <div class="mt-4 pt-3 border-t border-slate-200 bg-white p-3.5 rounded-xl border-2 border-slate-300">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-800">Crew Stoke Level (1–10)?</label>
+                        <span id="stoke-level-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-slate-200 text-slate-700">Not Selected</span>
+                    </div>
+                    <div class="grid grid-cols-5 sm:grid-cols-10 gap-1.5" id="stoke-level-group">
+                        <button type="button" onclick="setCrewStokeLevel(1)" data-stoke="1" class="stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">1</button>
+                        <button type="button" onclick="setCrewStokeLevel(2)" data-stoke="2" class="stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">2</button>
+                        <button type="button" onclick="setCrewStokeLevel(3)" data-stoke="3" class="stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">3</button>
+                        <button type="button" onclick="setCrewStokeLevel(4)" data-stoke="4" class="stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">4</button>
+                        <button type="button" onclick="setCrewStokeLevel(5)" data-stoke="5" class="stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">5</button>
+                        <button type="button" onclick="setCrewStokeLevel(6)" data-stoke="6" class="stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">6</button>
+                        <button type="button" onclick="setCrewStokeLevel(7)" data-stoke="7" class="stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">7</button>
+                        <button type="button" onclick="setCrewStokeLevel(8)" data-stoke="8" class="stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">8</button>
+                        <button type="button" onclick="setCrewStokeLevel(9)" data-stoke="9" class="stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">9</button>
+                        <button type="button" onclick="setCrewStokeLevel(10)" data-stoke="10" class="stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 transition">10</button>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] font-mono font-bold text-slate-500 mt-1.5 px-0.5">
+                        <span>1 = Very Poor</span>
+                        <span>10 = Full Stoke</span>
+                    </div>
+                </div>
                 <div class="mt-3 pt-3 border-t border-slate-200 flex gap-2">
                     <input type="text" id="add-input-debrief" placeholder="Add debrief checklist item..." 
                         class="flex-1 min-h-[48px] px-3.5 rounded-xl bg-white border-2 border-slate-300 text-sm font-semibold focus:border-forest-800 focus:outline-none">
@@ -2171,6 +2193,7 @@ Generating report...
             clockInTime: '',
             clockOutTime: '',
             startingFuel: 'Full',
+            crewStokeLevel: null,
             briefingNotes: '',
             shopNotes: '',
             shiftSummary: '',
@@ -2415,6 +2438,55 @@ Generating report...
                 supabaseChannel = null;
             }
         }
+
+        function closeCloudSyncModal() {
+            const modal = document.getElementById('cloud-sync-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function openCloudSyncModal() {
+            const cfg = getSavedSupabaseConfig();
+            const urlInp = document.getElementById('supabase-url-input');
+            const keyInp = document.getElementById('supabase-key-input');
+            if (urlInp) urlInp.value = cfg.url || '';
+            if (keyInp) keyInp.value = cfg.anonKey || '';
+            const modal = document.getElementById('cloud-sync-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function saveSupabaseConfig() {
+            const urlInp = document.getElementById('supabase-url-input');
+            const keyInp = document.getElementById('supabase-key-input');
+            const url = normalizeSupabaseUrl(urlInp ? urlInp.value : '');
+            const anonKey = (keyInp ? keyInp.value : '').trim();
+            if (!url || !anonKey) {
+                showToast('Please enter both Supabase URL and Anon Key', 'warning');
+                return;
+            }
+            localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url, anonKey }));
+            initSupabaseFromConfig();
+            closeCloudSyncModal();
+            showToast('Supabase config saved — syncing now!', 'success');
+        }
+
+        function disconnectSupabase() {
+            localStorage.removeItem(SUPABASE_CONFIG_KEY);
+            if (supabaseClient && supabaseChannel) {
+                supabaseClient.removeChannel(supabaseChannel);
+            }
+            supabaseClient = null;
+            supabaseChannel = null;
+            isCloudConnected = false;
+            updateSyncStatusUI('offline', 'Local Only • Sync');
+            showToast('Disconnected from Supabase (using local storage)', 'info');
+        }
+
         function mergeTemplateItemsPreservingStatus(templateItems, localItems) {
             const localMap = {};
             (Array.isArray(localItems) ? localItems : []).forEach(item => {
@@ -3028,17 +3100,43 @@ Generating report...
             renderFuelButtons();
         }
 
-        function renderFuelButtons() {
-            document.querySelectorAll('.fuel-btn').forEach(btn => {
-                const lvl = btn.getAttribute('data-fuel');
-                if (lvl === appState.startingFuel) {
-                    if (lvl === 'Low') {
-                        btn.className = 'fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-red-600 bg-red-600 text-white shadow-sm transition';
+        function setCrewStokeLevel(level) {
+            appState.crewStokeLevel = level;
+            saveState();
+            renderStokeLevelButtons();
+        }
+
+        function renderStokeLevelButtons() {
+            const val = appState.crewStokeLevel;
+            const badge = document.getElementById('stoke-level-badge');
+            if (badge) {
+                if (!val) {
+                    badge.textContent = 'Not Selected';
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-slate-200 text-slate-700';
+                } else if (val <= 3) {
+                    badge.textContent = `${val}/10 • Very Poor`;
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-red-100 text-red-800 border border-red-300';
+                } else if (val <= 6) {
+                    badge.textContent = `${val}/10 • Moderate`;
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-amber-100 text-amber-900 border border-amber-300';
+                } else {
+                    badge.textContent = val === 10 ? '10/10 • Full Stoke' : `${val}/10 • High Stoke`;
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-400';
+                }
+            }
+
+            document.querySelectorAll('.stoke-btn').forEach(btn => {
+                const num = parseInt(btn.getAttribute('data-stoke'), 10);
+                if (num === val) {
+                    if (num <= 3) {
+                        btn.className = 'stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-red-600 bg-red-600 text-white shadow-sm transition';
+                    } else if (num <= 6) {
+                        btn.className = 'stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-amber-500 bg-amber-500 text-slate-950 shadow-sm transition';
                     } else {
-                        btn.className = 'fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-forest-900 bg-forest-900 text-white shadow-sm transition';
+                        btn.className = 'stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-forest-900 bg-forest-900 text-white shadow-sm transition';
                     }
                 } else {
-                    btn.className = 'fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 transition';
+                    btn.className = 'stoke-btn min-h-[44px] rounded-lg font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 transition';
                 }
             });
         }
@@ -3557,6 +3655,7 @@ Generating report...
             renderVehicleInspectionScheduleUI();
             renderTimeTrackingUI();
             renderFuelButtons();
+            renderStokeLevelButtons();
             renderEditModeUI();
             Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
             switchTab(appState.activeTab);
@@ -4361,6 +4460,10 @@ Generating report...
             if ((appState.briefingNotes || '').trim()) {
                 report += `Morning Briefing Notes:\n${appState.briefingNotes.trim()}\n`;
             }
+            if (appState.crewStokeLevel) {
+                const stokeLabel = appState.crewStokeLevel === 10 ? 'Full Stoke' : (appState.crewStokeLevel <= 3 ? 'Very Poor' : (appState.crewStokeLevel <= 6 ? 'Moderate' : 'High Stoke'));
+                report += `Crew Stoke Level: ${appState.crewStokeLevel}/10 (${stokeLabel})\n`;
+            }
             report += `------------------------------------\n`;
             report += `🚩 FLAGGED ISSUES & SHOP NOTES\n`;
 
@@ -4411,6 +4514,7 @@ Generating report...
                 () => {
                     appState.clockInTime = '';
                     appState.clockOutTime = '';
+                    appState.crewStokeLevel = null;
                     appState.briefingNotes = '';
                     appState.shopNotes = '';
                     appState.shiftSummary = '';
