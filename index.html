@@ -75,7 +75,7 @@
 <body class="min-h-screen flex flex-col pb-24">
 
     <!-- Toast Notification Banner (Replaces alert) -->
-    <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 w-11/12 max-w-md pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+    <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-[60] w-11/12 max-w-md pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
         <div id="toast-box" class="bg-slate-900 text-white px-4 py-3.5 rounded-xl shadow-2xl border-2 border-slate-700 flex items-center gap-3 font-semibold text-sm">
             <span id="toast-icon" class="text-emerald-400"></span>
             <span id="toast-message">Action completed</span>
@@ -2313,10 +2313,12 @@ Generating report...
         }
 
         function isItemVisibleForCurrentRole(item) {
+            if (!item) return false;
             if (!item.roles || !Array.isArray(item.roles) || item.roles.length === 0) {
                 return true;
             }
-            return item.roles.includes(appState.currentRole);
+            const activeRole = ROLES[appState.currentRole] ? appState.currentRole : 'crew';
+            return item.roles.includes(activeRole);
         }
 
         function isCategoryEditable(category) {
@@ -2530,7 +2532,9 @@ Generating report...
                     const mergedRig = {};
                     Object.keys(tplRigMap).forEach(cat => {
                         if (cat === 'equipment') return;
-                        mergedRig[cat] = mergeTemplateItemsPreservingStatus(tplRigMap[cat], localRigMap[cat]);
+                        if (Array.isArray(tplRigMap[cat]) && tplRigMap[cat].length > 0) {
+                            mergedRig[cat] = mergeTemplateItemsPreservingStatus(tplRigMap[cat], localRigMap[cat]);
+                        }
                     });
                     appState.rigChecklists[rId] = { ...localRigMap, ...mergedRig };
                 });
@@ -2538,22 +2542,26 @@ Generating report...
                 if (appState.rigChecklists[rigId]) {
                     Object.keys(appState.rigChecklists[rigId]).forEach(cat => {
                         if (cat === 'equipment') return;
-                        appState.checklists[cat] = mergeTemplateItemsPreservingStatus(
-                            appState.rigChecklists[rigId][cat],
-                            appState.checklists[cat]
-                        );
+                        if (Array.isArray(appState.rigChecklists[rigId][cat]) && appState.rigChecklists[rigId][cat].length > 0) {
+                            appState.checklists[cat] = mergeTemplateItemsPreservingStatus(
+                                appState.rigChecklists[rigId][cat],
+                                appState.checklists[cat]
+                            );
+                        }
                     });
                 }
             }
 
             if (cloudData.activityChecklists && typeof cloudData.activityChecklists === 'object') {
                 Object.keys(cloudData.activityChecklists).forEach(actId => {
-                    appState.activityChecklists[actId] = mergeTemplateItemsPreservingStatus(
-                        cloudData.activityChecklists[actId],
-                        appState.activityChecklists[actId]
-                    );
+                    if (Array.isArray(cloudData.activityChecklists[actId]) && cloudData.activityChecklists[actId].length > 0) {
+                        appState.activityChecklists[actId] = mergeTemplateItemsPreservingStatus(
+                            cloudData.activityChecklists[actId],
+                            appState.activityChecklists[actId]
+                        );
+                    }
                 });
-                if (appState.activityChecklists[appState.activeActivityId]) {
+                if (Array.isArray(appState.activityChecklists[appState.activeActivityId]) && appState.activityChecklists[appState.activeActivityId].length > 0) {
                     appState.checklists.equipment = appState.activityChecklists[appState.activeActivityId];
                 }
             }
@@ -2593,6 +2601,18 @@ Generating report...
         }
 
         async function syncFromSupabase(showNotification = false) {
+            if (!supabaseClient) {
+                const cfg = getSavedSupabaseConfig();
+                if (cfg.url && cfg.anonKey && typeof window.supabase !== 'undefined') {
+                    try {
+                        supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+                        isCloudConnected = true;
+                        subscribeToSupabaseRealtime();
+                    } catch (err) {
+                        console.error('Supabase init error:', err);
+                    }
+                }
+            }
             if (!supabaseClient) {
                 if (showNotification) showToast('Connect Supabase URL & Key first', 'warning');
                 return;
@@ -2670,13 +2690,15 @@ Generating report...
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
                 localStorage.setItem(CREW_ROSTER_STORAGE_KEY, JSON.stringify(appState.savedCrewList));
                 renderCrewDropdown();
-                Object.keys(appState.checklists).forEach(cat => renderChecklistCategory(cat));
-                updateDashboardMetrics();
+                renderAll();
                 if (appState.activeTab === 'report') renderArchivedShiftsList();
                 if (appState.activeTab === 'maintenance_queue') renderMaintenanceQueue();
 
                 updateSyncStatusUI('connected', 'Cloud Synced');
-                if (showNotification) showToast('Synced with Supabase!', 'success');
+                if (showNotification) {
+                    closeCloudSyncModal();
+                    showToast('Synced with Supabase!', 'success');
+                }
             } catch (err) {
                 console.error('Supabase sync error:', err);
                 updateSyncStatusUI('error', 'Sync Error');
@@ -2862,6 +2884,10 @@ Generating report...
             const merged = {};
             Object.keys(factory).forEach(cat => {
                 const savedItems = Array.isArray(savedChecklists[cat]) ? savedChecklists[cat] : [];
+                if (savedItems.length === 0) {
+                    merged[cat] = factory[cat];
+                    return;
+                }
                 const factoryMap = {};
                 factory[cat].forEach(fi => { factoryMap[fi.id] = fi; });
 
@@ -3648,6 +3674,20 @@ Generating report...
         // CHECKLIST RENDERING & INTERACTIONS
         // ==========================================
         function renderAll() {
+            if (!ROLES[appState.currentRole]) {
+                appState.currentRole = 'crew';
+            }
+            if (!appState.checklists || typeof appState.checklists !== 'object') {
+                appState.checklists = buildFactoryChecklists(appState.vehicleId);
+            }
+            const factory = buildFactoryChecklists(appState.vehicleId);
+            Object.keys(factory).forEach(cat => {
+                if (!Array.isArray(appState.checklists[cat]) || appState.checklists[cat].length === 0) {
+                    appState.checklists[cat] = cat === 'equipment'
+                        ? buildActivityChecklistItems(appState.activeActivityId)
+                        : factory[cat];
+                }
+            });
             renderRoleUI();
             renderCrewDropdown();
             renderFleetUI();
