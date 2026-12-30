@@ -2581,7 +2581,10 @@ Generating report...
                         const cloudItems = cloudData.maintSession.unitItems[uId];
                         if (!Array.isArray(cloudItems)) return;
                         const localUnit = getMaintUnitState(uId);
-                        localUnit.items = mergeTemplateItemsPreservingStatus(cloudItems, localUnit.items);
+                        appState.maintSession.units[uId] = {
+                            ...localUnit,
+                            items: mergeTemplateItemsPreservingStatus(cloudItems, localUnit.items)
+                        };
                     });
                 }
             }
