@@ -2570,6 +2570,14 @@ Generating report...
         async function pushChecklistTemplatesToCloud() {
             if (!supabaseClient) return;
             try {
+                // Ensure the active rig & activity checklists are captured before pushing
+                if (appState.activityChecklists && appState.activeActivityId) {
+                    appState.activityChecklists[appState.activeActivityId] = appState.checklists.equipment;
+                }
+                if (appState.vehicleId && appState.checklists) {
+                    appState.rigChecklists[appState.vehicleId] = appState.checklists;
+                }
+
                 const payload = {
                     rigChecklists: {},
                     activityChecklists: {}
@@ -2590,13 +2598,17 @@ Generating report...
                         payload.activityChecklists[actId] = stripChecklistRuntimeState(appState.activityChecklists[actId]);
                     });
                 }
-                await supabaseClient.from('app_checklists').upsert({
+                const { error } = await supabaseClient.from('app_checklists').upsert({
                     id: 'global_templates',
                     data: payload,
                     updated_at: new Date().toISOString()
                 }, { onConflict: 'id' });
+                if (error) throw error;
+                updateSyncStatusUI('connected', 'Cloud Synced');
             } catch (e) {
                 console.error('Cloud checklist template sync failed:', e);
+                updateSyncStatusUI('error', 'Checklist Sync Error');
+                showToast('Checklist failed to sync — verify app_checklists SQL table', 'warning');
             }
         }
 
@@ -2683,7 +2695,10 @@ Generating report...
                     appState.maintenanceIssues = cloudIssues;
                 }
 
-                if (!checklistsRes.error && Array.isArray(checklistsRes.data) && checklistsRes.data.length > 0) {
+                if (checklistsRes.error) {
+                    console.error('app_checklists fetch error:', checklistsRes.error);
+                    if (showNotification) showToast('app_checklists table missing — run SQL setup', 'warning');
+                } else if (Array.isArray(checklistsRes.data) && checklistsRes.data.length > 0) {
                     applyCloudChecklists(checklistsRes.data[0].data);
                 }
 
@@ -3124,6 +3139,21 @@ Generating report...
             appState.startingFuel = level;
             saveState();
             renderFuelButtons();
+        }
+
+        function renderFuelButtons() {
+            document.querySelectorAll('.fuel-btn').forEach(btn => {
+                const lvl = btn.getAttribute('data-fuel');
+                if (lvl === appState.startingFuel) {
+                    if (lvl === 'Low') {
+                        btn.className = 'fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-red-600 bg-red-600 text-white shadow-sm transition';
+                    } else {
+                        btn.className = 'fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-forest-900 bg-forest-900 text-white shadow-sm transition';
+                    }
+                } else {
+                    btn.className = 'fuel-btn min-h-[48px] rounded-xl font-extrabold text-sm border-2 border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 transition';
+                }
+            });
         }
 
         function setCrewStokeLevel(level) {
