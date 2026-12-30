@@ -1613,6 +1613,7 @@ Generating report...
             appState.maintSession.activeUnitId = newId;
             inp.value = '';
             saveState();
+            pushChecklistTemplatesToCloud();
             renderMaintInspectionSession();
             showToast(`Added "${name}" to Equipment box!`, 'success');
         }
@@ -1628,6 +1629,7 @@ Generating report...
                 appState.maintSession.activeUnitId = MAINT_INSPECTION_UNITS[0].id;
             }
             saveState();
+            pushChecklistTemplatesToCloud();
             renderMaintInspectionSession();
             showToast(`Removed "${target.nickname}"`, 'info');
         }
@@ -1656,6 +1658,7 @@ Generating report...
             });
             inp.value = '';
             saveState();
+            pushChecklistTemplatesToCloud();
             renderMaintInspectionSession();
             showToast('Checklist item added!', 'success');
         }
@@ -1668,6 +1671,7 @@ Generating report...
             if (item) {
                 item.text = trimmed;
                 saveState();
+                pushChecklistTemplatesToCloud();
             }
         }
 
@@ -1675,6 +1679,7 @@ Generating report...
             const uState = getMaintUnitState(unitId);
             uState.items = uState.items.filter(i => i.id !== itemId);
             saveState();
+            pushChecklistTemplatesToCloud();
             renderMaintInspectionSession();
             showToast('Checklist item removed', 'info');
         }
@@ -2565,6 +2570,21 @@ Generating report...
                     appState.checklists.equipment = appState.activityChecklists[appState.activeActivityId];
                 }
             }
+
+            if (cloudData.maintSession && typeof cloudData.maintSession === 'object') {
+                ensureMaintSessionState();
+                if (Array.isArray(cloudData.maintSession.customEquipment)) {
+                    appState.maintSession.customEquipment = cloudData.maintSession.customEquipment;
+                }
+                if (cloudData.maintSession.unitItems && typeof cloudData.maintSession.unitItems === 'object') {
+                    Object.keys(cloudData.maintSession.unitItems).forEach(uId => {
+                        const cloudItems = cloudData.maintSession.unitItems[uId];
+                        if (!Array.isArray(cloudItems)) return;
+                        const localUnit = getMaintUnitState(uId);
+                        localUnit.items = mergeTemplateItemsPreservingStatus(cloudItems, localUnit.items);
+                    });
+                }
+            }
         }
 
         async function pushChecklistTemplatesToCloud() {
@@ -2578,9 +2598,22 @@ Generating report...
                     appState.rigChecklists[appState.vehicleId] = appState.checklists;
                 }
 
+                ensureMaintSessionState();
+                const maintUnitItems = {};
+                Object.keys(appState.maintSession.units || {}).forEach(uId => {
+                    const uState = appState.maintSession.units[uId];
+                    if (uState && Array.isArray(uState.items)) {
+                        maintUnitItems[uId] = stripChecklistRuntimeState(uState.items);
+                    }
+                });
+
                 const payload = {
                     rigChecklists: {},
-                    activityChecklists: {}
+                    activityChecklists: {},
+                    maintSession: {
+                        customEquipment: appState.maintSession.customEquipment || [],
+                        unitItems: maintUnitItems
+                    }
                 };
                 if (appState.rigChecklists && typeof appState.rigChecklists === 'object') {
                     Object.keys(appState.rigChecklists).forEach(rId => {
